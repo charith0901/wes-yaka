@@ -44,6 +44,7 @@ export class Match {
     this.result = null;
     this.vote = null;
     this.bellUsed = false;
+    this.quoteAt = RULES.quote.first;
     this.minuteWarned = false;
     this.nextId = 1;
     this.itemsVersion = 1;
@@ -197,6 +198,36 @@ export class Match {
 
   toast(key, params = {}, to = null) {
     this.emit('toast', null, { key, params }, { to });
+  }
+
+  quote(p, line) {
+    this.emit('quote', p, { from: p.id, line }, { range: RULES.quote.range });
+  }
+
+  yakaQuote(line, seenBy = () => true) {
+    const p = this.byId.get(this.yaka.id);
+    for (const o of this.players) {
+      if (this.phase !== 'escape' && (o === p || !seenBy(o))) continue;
+      this.emit('quote', p, { yaka: this.yaka.type, line }, { to: o.id, range: RULES.quote.range });
+    }
+  }
+
+  tickQuotes() {
+    if (this.quoteAt > this.now) return;
+    this.quoteAt = this.now + RULES.quote.every + this.random() * RULES.quote.spread;
+    const yaka = this.byId.get(this.yaka.id);
+    if (this.phase === 'escape') {
+      if (yaka.status === 'free') this.yakaQuote('hunt');
+      return;
+    }
+    const able = this.players.filter((p) => p.status === 'free' && !p.forced && !(p === yaka && this.yaka.form !== 'human'));
+    if (!able.length) return;
+    const p = able[Math.floor(this.random() * able.length)];
+    const count = p.role === 'tuk' ? 4 : 3;
+    p.quoted = ((p.quoted ?? Math.floor(this.random() * count)) + 1) % count;
+    for (const o of this.players) {
+      if (!this.isMonster(o)) this.emit('quote', p, { from: p.id, line: `idle${p.quoted + 1}` }, { to: o.id, range: RULES.quote.range });
+    }
   }
 
   act(p, action, seconds = 0.5) {
@@ -520,6 +551,7 @@ export class Match {
     };
     this.act(p, 'climb', RULES.climbSeconds);
     this.emit('climb', p, {}, { range: 12 });
+    this.quote(p, 'power');
   }
 
   placeMask(p, found) {
@@ -548,6 +580,7 @@ export class Match {
     if (this.yaka.form !== 'yaka' && p.status !== 'well') {
       this.yaka.form = 'yaka';
       this.emit('transform', p, { stage: 'done' }, { range: 24 });
+      this.yakaQuote('arrive');
     }
     this.yaka.form = 'yaka';
     p.hold = null;
@@ -662,22 +695,26 @@ export class Match {
       const found = this.changes.some((c) => this.now - c.at <= RULES.incenseMemory && c.room === room && (!open || flat(c, p) < RULES.incenseRange));
       this.act(p, 'incense', 1.6);
       this.emit('incense', p, { found }, { range: 14 });
+      this.quote(p, 'power');
       this.toast(found ? 'toast.smokeYes' : 'toast.smokeNo', {}, p.id);
     } else if (p.role === 'drummer') {
       this.spendAbility(p, RULES.drum.cooldown);
       p.drumUntil = this.now + RULES.drum.seconds;
       this.act(p, 'drum', RULES.drum.seconds);
       this.emit('drum_ability', p, {}, { range: 26 });
+      this.quote(p, 'power');
     } else if (p.role === 'fisher') {
       this.spendAbility(p, RULES.net.cooldown);
       this.shoot(p, 'net', RULES.net);
       this.act(p, 'net');
       this.emit('net', p, {}, { range: 16 });
+      this.quote(p, 'power');
     } else if (p.role === 'achchi') {
       this.spendAbility(p, RULES.chilli.cooldown);
       this.shoot(p, 'chilli', RULES.chilli);
       this.act(p, 'chilli');
       this.emit('chilli', p, {}, { range: 16 });
+      this.quote(p, 'power');
     } else if (p.role === 'madinna') {
       const rope = layout.ropes.find((r) => flat(p, r.bottom) < 1.9 && Math.abs(p.y - r.bottom.y) < 1);
       const top = layout.ropes.find((r) => flat(p, r.top) < 1.6 && Math.abs(p.y - r.top.y) < 1);
@@ -790,6 +827,7 @@ export class Match {
     yaka.slowBy = 0.25;
     this.act(yaka, 'catch', 0.8);
     this.emit('catch', target, {}, { range: 24 });
+    this.yakaQuote('catch', (o) => o === target || this.canPerceive(o, yaka));
     this.dropAll(target);
     target.hold = null;
     target.forced = null;
@@ -877,6 +915,7 @@ export class Match {
     this.teleport(p, exit, Math.PI / 2);
     this.emit('well_rise', layout.well, {}, { range: 30 });
     this.toast('toast.yakaBack');
+    if (this.phase === 'escape') this.yakaQuote('rise');
   }
 
   replaceWithBot(id) {
@@ -929,6 +968,7 @@ export class Match {
     this.tickYaka();
     this.tickShots(dt);
     this.tickWorld();
+    this.tickQuotes();
     if (this.phase === 'escape' && !this.doors.cellar.open && this.now >= this.cellarOpensAt) {
       this.doors.cellar.locked = false;
       this.doors.cellar.open = true;
@@ -1049,6 +1089,7 @@ export class Match {
       this.yaka.form = this.yaka.changeTo;
       this.recordChange(p);
       this.emit(this.yaka.form === 'yaka' ? 'transform' : 'transform_back', p, { stage: 'done' }, { range: 14 });
+      if (this.yaka.form === 'yaka') this.yakaQuote('arrive', (o) => this.canPerceive(o, p));
     }
   }
 

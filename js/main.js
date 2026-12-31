@@ -36,6 +36,7 @@ const ui = createUI({ root: document.getElementById('ui'), on: (event, payload) 
 
 const endGame = () => {
   live.game?.dispose();
+  audio.hush();
   live.game = null;
   audio.setIntensity(0);
   audio.setListener({ x: 0, y: 0, z: 0 }, 0);
@@ -94,7 +95,7 @@ const startGame = async (info) => {
   if (mine !== attempt) return;
   const { me } = game.view;
   ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role, look: game.names.get(game.me).look });
-  audio.say(me.isYaka ? 'revealYaka' : 'revealVillager');
+  audio.announce('whisper', { urgent: true, slot: me.isYaka ? 'revealYaka' : 'revealVillager' });
   setTimeout(() => {
     if (mine !== attempt || game.finished) return;
     ui.showScreen('match');
@@ -107,7 +108,7 @@ const finish = (game, info, result) => {
   const yaka = result.players.find((p) => p.isYaka);
   const won = (yaka.id === info.me) === (result.winner === 'yaka');
   audio.play(won ? 'win' : 'lose');
-  audio.say(result.winner === 'yaka' ? 'yakaWins' : 'villagersWin');
+  audio.announce(result.winner === 'yaka' ? 'yakaWins' : 'villagersWin', { urgent: true });
   live.session.voice?.setMuted(false);
   setTimeout(() => {
     if (mine !== attempt) return;
