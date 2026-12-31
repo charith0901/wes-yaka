@@ -43,6 +43,9 @@ const BURSTS = {
   drum_ability: 'drum',
 };
 const SOUNDS = { net_land: 'net', chilli_land: 'chilli' };
+const SPOKEN = new Set(['wrongCarving', 'handsFull', 'caught', 'freed', 'becameFirefly', 'smokeYes', 'smokeNo', 'yakaBeaten', 'yakaBack', 'locked', 'noLock', 'released', 'minuteLeft', 'playerLeft']);
+const URGENT = new Set(['caught', 'yakaBack', 'minuteLeft']);
+const OWN_STATE = { attic: 'caught', firefly: 'becameFirefly', store: 'locked' };
 const MENU_FPS = 30;
 const roomInfo = Object.fromEntries(layout.rooms.map((r) => [r.id, r]));
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -252,6 +255,7 @@ export class Game {
       }
     }
     if (this.clock === null) this.clock = view.now - VIEW_DELAY;
+    this.speakState(view);
     if (view.doors) this.syncDoors(view.doors);
     if (view.items) this.syncItems(view.items);
     this.syncLamps(view.lamps);
@@ -365,11 +369,39 @@ export class Game {
     }
   }
 
+  announce(line) {
+    if (!SPOKEN.has(line) || this.silenced === line) return;
+    this.audio.announce(line, { urgent: URGENT.has(line) });
+  }
+
+  speakState(view) {
+    const { status } = view.me;
+    this.silenced = null;
+    if (status !== this.status && OWN_STATE[status]) {
+      this.silenced = OWN_STATE[status];
+      this.audio.announce(status, { urgent: true });
+    }
+    this.status = status;
+    if (view.vote && !this.voting) this.audio.announce('vote');
+    this.voting = Boolean(view.vote);
+  }
+
   handle(event) {
     const at = 'x' in event ? { x: event.x, y: event.y + 0.8, z: event.z } : undefined;
     const { type } = event;
     if (type === 'toast') {
       this.ui.toast(event.key, event.params);
+      this.announce(event.key.slice('toast.'.length));
+      return;
+    }
+    if (type === 'quote') {
+      const from = this.names.get(event.from);
+      this.audio.say(event.line, event.yaka || from.role, {
+        position: event.from === this.me ? undefined : at,
+        speaker: event.yaka || event.from,
+        twin: Boolean(from?.look),
+        polite: event.line.startsWith('idle'),
+      });
       return;
     }
     if (type === 'step') {
@@ -379,18 +411,21 @@ export class Game {
     if (type === 'chat') {
       const from = this.names.get(event.from);
       this.ui.chat({ name: from.name, role: from.role, look: from.look, id: event.chat, playerId: event.from });
-      this.audio.say(event.chat, event.from === this.me ? undefined : at);
+      this.audio.say(event.chat, from.role, { position: event.from === this.me ? undefined : at, speaker: event.from, twin: Boolean(from.look) });
       return;
     }
     if (type === 'transform' && event.stage === 'start') this.fx.burst('dust', at);
     else if (type === 'incense') this.fx.burst(event.found ? 'incenseFound' : 'incense', at);
     else if (BURSTS[type] && at) this.fx.burst(BURSTS[type], at);
     if (!(type === 'transform' && event.stage === 'done')) this.audio.play(SOUNDS[type] || type, ALERT.has(type) ? undefined : at);
-    if (type === 'mask_place') this.ui.toast('toast.maskPlaced', { mask: this.texts(`mask.${event.mask}`) });
+    if (type === 'mask_place') {
+      this.ui.toast('toast.maskPlaced', { mask: this.texts(`mask.${event.mask}`) });
+      this.audio.announce(`mask_${event.mask}`);
+    }
     else if (type === 'bell') this.world.ringBell?.();
     else if (type === 'blackout') {
       this.world.setBlackout(true);
-      this.audio.say('blackout');
+      this.audio.announce('blackout', { urgent: true });
       this.ui.toast('toast.blackout');
       this.shake = 0.5;
     } else if (type === 'catch' || type === 'yaka_hit' || type === 'door_break') {

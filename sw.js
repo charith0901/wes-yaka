@@ -1,7 +1,9 @@
-const CACHE = 'wes-yaka-4a033cddcd';
+const CACHE = 'wes-yaka-33f7432416';
 const PATIENCE = 4000;
 const FILES = [
   './',
+  './audio/voice/lines-si.bin',
+  './audio/voice/lines.json',
   './audio/voice/voices.json',
   './css/ui.css',
   './fonts/abhaya-libre-latin-800-normal.woff2',
