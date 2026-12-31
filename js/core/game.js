@@ -17,6 +17,9 @@ import {
   preload,
 } from './kit.js';
 
+// A room starts without a player who is still loading after 25 s (host-worker.js), so stop waiting for models before that.
+const ROOM_PATIENCE = 17000;
+const SOLO_PATIENCE = 60000;
 const EYE = 1.55;
 const YAKA_EYE = 1.78;
 const FLY_EYE = 1.6;
@@ -93,9 +96,10 @@ export class Game {
   }
 
   async load(progress) {
+    const startedAt = performance.now();
     this.renderer = sharedRenderer(this.canvas);
     prepareNavigation();
-    await prepareTextures((p) => progress(p * 0.7));
+    await prepareTextures((p) => progress(p * 0.2, { stage: 'house' }));
     if (this.disposed) return;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.05, 120);
@@ -106,7 +110,7 @@ export class Game {
     this.quality = this.scaler.level;
     this.world = createWorld({ scene: this.scene, layout, quality: this.quality });
     this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality, onThunder: (delay) => this.thunder(delay) });
-    progress(0.8);
+    progress(0.25, { stage: 'house' });
     this.actors = new Actors({ scene: this.scene, fx: this.fx, roster: this.roster, quality: this.quality });
     this.hands = createHands(this.role, this.names.get(this.me).look);
     this.camera.add(this.hands.group);
@@ -136,12 +140,20 @@ export class Game {
     window.addEventListener('resize', this.resize);
     this.resize();
     this.camera.position.set(0, EYE, 28);
-    await preload({ renderer: this.renderer, scene: this.scene, camera: this.camera, quality: this.quality });
+    await preload({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      quality: this.quality,
+      patience: this.session.code ? Math.max(0, ROOM_PATIENCE - (performance.now() - startedAt)) : SOLO_PATIENCE,
+      onDownload: ({ loaded, size, slow }) => progress(0.25 + (loaded / size) * 0.55, { stage: 'models', loaded, size, slow }),
+      onProgress: (p) => progress(0.8 + p * 0.18, { stage: 'build' }),
+    });
     if (this.disposed) return;
     this.applyQueued();
     this.renderer.compile(this.scene, this.camera);
     this.renderer.render(this.scene, this.camera);
-    progress(1);
+    progress(1, { stage: 'ready' });
     this.loaded = true;
     this.last = performance.now();
     requestAnimationFrame(this.frame);

@@ -1,15 +1,34 @@
 import * as THREE from 'three';
 import { BONE_INDEX } from './rig.js';
 
-const FILES = Object.fromEntries(['mahasona', 'riri', 'mohini', 'masks', 'props', 'adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'].map((kind) => [kind, new URL(`../../models/${kind}.glb`, import.meta.url).href]));
+// Size in bytes and start of the SHA-1 of each models/<kind>.glb. Update both when a file changes.
+const FILES = {
+  mahasona: [2040464, '7360f311'],
+  riri: [1762256, '5c66a0bc'],
+  mohini: [1438640, 'd439fbf1'],
+  adura: [843240, '88d70275'],
+  madinna: [1067060, '589fbf77'],
+  drummer: [1266248, '54b4c40d'],
+  fisher: [932684, '86f2798d'],
+  tuk: [891076, 'b27859b8'],
+  achchi: [1039080, '36b75632'],
+  masks: [2743428, '2807dc64'],
+  props: [1228796, 'abe119e1'],
+};
 const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const DIVISOR = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
 
-const PATIENCE = 25000;
+const STALL = 20000;
+const SLOW = 8000;
+const TRIES = 3;
+const AT_ONCE = 3;
+const STORE = 'yaka-models';
 
 const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('yaka') !== 'old';
 const models = new Map();
+const files = new Map();
+const received = new Map();
 let enabled = wanted;
 
 export const useModels = (on) => {
@@ -98,10 +117,112 @@ async function readTexture(file, buffer, info, color) {
   return texture;
 }
 
-async function load(kind) {
-  const response = await fetch(FILES[kind], { signal: AbortSignal.timeout?.(PATIENCE) });
-  if (!response.ok) throw new Error(`${response.status} ${FILES[kind]}`);
-  const buffer = await response.arrayBuffer();
+const urlOf = (kind) => new URL(`../../models/${kind}.glb?v=${FILES[kind][1]}`, import.meta.url).href;
+
+const openStore = () => globalThis.caches?.open(STORE).catch(() => undefined);
+
+async function download(kind) {
+  const control = new AbortController();
+  let timer;
+  const watch = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => control.abort(new Error('The download stopped')), STALL);
+  };
+  try {
+    watch();
+    const response = await fetch(urlOf(kind), { signal: control.signal });
+    if (!response.ok) throw new Error(`${response.status} ${kind}`);
+    const parts = [];
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      watch();
+      parts.push(value);
+      received.set(kind, (received.get(kind) || 0) + value.length);
+    }
+    return await new Blob(parts).arrayBuffer();
+  } catch (error) {
+    received.delete(kind);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function obtain(kind) {
+  const url = urlOf(kind);
+  const store = await openStore();
+  const kept = await store?.match(url).catch(() => undefined);
+  if (kept) {
+    const buffer = await kept.arrayBuffer();
+    if (buffer.byteLength === FILES[kind][0]) return buffer;
+  }
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const buffer = await download(kind);
+      if (buffer.byteLength !== FILES[kind][0]) console.warn(`${kind} is not the expected size`);
+      else store?.put(url, new Response(buffer.slice(0))).then(() => tidy(store)).catch(() => {});
+      return buffer;
+    } catch (error) {
+      if (attempt === TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+}
+
+async function tidy(store) {
+  const current = new Set(Object.keys(FILES).map(urlOf));
+  for (const { url } of await store.keys()) if (!current.has(url)) await store.delete(url);
+}
+
+let running = 0;
+const queue = [];
+
+const next = () => {
+  while (running < AT_ONCE && queue.length) {
+    running += 1;
+    queue.shift()().finally(() => {
+      running -= 1;
+      next();
+    });
+  }
+};
+
+// Starts downloading every model that is not here yet. Safe to call again: a file is never fetched twice at once.
+export function fetchModels() {
+  if (!enabled) return;
+  for (const kind of Object.keys(FILES)) {
+    if (models.has(kind) || files.has(kind)) continue;
+    const file = { buffer: null };
+    files.set(kind, file);
+    file.done = new Promise((resolve) => {
+      queue.push(() => obtain(kind).then(
+        (buffer) => {
+          file.buffer = buffer;
+          received.set(kind, FILES[kind][0]);
+        },
+        (error) => {
+          files.delete(kind);
+          console.warn(`Could not download ${kind}`, error);
+        },
+      ).then(resolve));
+    });
+  }
+  next();
+}
+
+function downloaded() {
+  let loaded = 0;
+  let size = 0;
+  for (const [kind, [bytes]] of Object.entries(FILES)) {
+    size += bytes;
+    loaded += models.has(kind) ? bytes : Math.min(bytes, received.get(kind) || 0);
+  }
+  return { loaded, size };
+}
+
+async function build(buffer) {
   const file = readFile(buffer);
   const { json } = file;
   const levels = {};
@@ -123,16 +244,48 @@ async function load(kind) {
   return { levels, items, map, normalMap, secondMap };
 }
 
-export async function loadModels() {
+// Waits up to `patience` ms for the downloads, then uses what has arrived. Files that come later are used in the next match.
+export async function loadModels({ patience = 60000, onProgress } = {}) {
   if (!enabled) return;
+  fetchModels();
+  let most = -1;
+  let movedAt = performance.now();
+  const report = () => {
+    const { loaded, size } = downloaded();
+    if (loaded > most) {
+      most = loaded;
+      movedAt = performance.now();
+    }
+    onProgress?.({ loaded: most, size, slow: most < size && performance.now() - movedAt > SLOW });
+  };
+  report();
+  const timer = setInterval(report, 100);
+  let limit;
+  await Promise.race([
+    Promise.all([...files.values()].map((file) => file.done)),
+    new Promise((resolve) => {
+      limit = setTimeout(resolve, patience);
+    }),
+  ]);
+  clearInterval(timer);
+  clearTimeout(limit);
+  report();
   await Promise.all(
     Object.keys(FILES).map(async (kind) => {
       if (models.has(kind)) return;
+      const file = files.get(kind);
+      if (!file?.buffer) {
+        console.warn(`Using the built-in ${kind}`);
+        return;
+      }
       try {
-        models.set(kind, await load(kind));
+        models.set(kind, await build(file.buffer));
       } catch (error) {
         console.warn(`Using the built-in ${kind}`, error);
+        received.delete(kind);
+        await (await openStore())?.delete(urlOf(kind));
       }
+      files.delete(kind);
     }),
   );
 }

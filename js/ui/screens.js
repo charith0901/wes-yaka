@@ -138,12 +138,65 @@ export function connectingScreen(ctx) {
       button('close', t('menu.cancel'), () => ctx.emit('leave'))));
 }
 
+const SPLASH = ['images/splash/night.webp', 'images/splash/yaka.webp'].map((src) => {
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  return image;
+});
+const TIPS = ['help.find', 'help.place', 'help.lamp', 'help.throw', 'help.free', 'help.escape'];
+const TIP_TIME = 9000;
+const STAGES = { house: 'loading.house', models: 'loading.models', build: 'loading.build', ready: 'loading.build' };
+const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
+let tipIndex = Math.floor(Math.random() * TIPS.length);
+
+const splash = (image, name) => h('img', { class: name, src: image.src, alt: '', decoding: 'async', draggable: false });
+
 export function loadingScreen(ctx, data) {
-  return h('div', { class: 'screen sheet' },
-    h('div', { class: 'card center' },
-      h('div', { class: 'spin', html: maskFace('gini') }),
-      h('b', null, t('menu.loading')),
-      h('div', { class: 'bar' }, h('i', { style: `transform:scaleX(${data.progress ?? 0})` }))));
+  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const tip = h('p', { class: 'loadTip' });
+  const node = h('div', { class: 'screen loading' },
+    h('div', { class: 'art', 'aria-hidden': 'true' },
+      splash(SPLASH[0], 'night'),
+      splash(SPLASH[1], 'yaka'),
+      h('div', { class: 'lampGlow' })),
+    h('div', { class: 'loadRain', 'aria-hidden': 'true' }, h('div', { class: 'rain far' }), h('div', { class: 'rain near' })),
+    h('div', { class: 'loadName' },
+      h('h1', { class: 'logo' }, t('game.name').split(' ').map((word) => h('span', null, word))),
+      h('p', { class: 'tagline' }, t('game.tagline'))),
+    h('div', { class: 'loadFoot' },
+      tip,
+      h('div', { class: 'wick', role: 'progressbar', 'aria-label': t('menu.loading'), 'aria-valuemin': 0, 'aria-valuemax': 100 },
+        h('i'), h('div', { class: 'wickHead' }, h('span', { class: 'flame' }))),
+      h('div', { class: 'loadLine' }, h('b', { class: 'loadStage' }), h('span', { class: 'loadSize' }), h('b', { class: 'loadPercent' }))));
+  const showTip = () => {
+    const key = TIPS[tipIndex % TIPS.length];
+    tip.replaceChildren(h('b', null, t(key)), ' ', t(`${key}More`, { use }));
+  };
+  const turnTip = () => {
+    if (!node.isConnected) return;
+    tipIndex += 1;
+    showTip();
+    setTimeout(turnTip, TIP_TIME);
+  };
+  tipIndex += 1;
+  showTip();
+  setTimeout(turnTip, TIP_TIME);
+  updateLoading(node, data);
+  return node;
+}
+
+export function updateLoading(node, { progress = 0, stage, loaded, size, slow }) {
+  const part = Math.min(1, Math.max(0, progress));
+  const percent = Math.round(part * 100);
+  const find = (name) => node.querySelector(`.${name}`);
+  node.style.setProperty('--done', part);
+  node.style.setProperty('--yaka', Math.min(1, Math.max(0, (part - 0.25) / 0.5)));
+  node.classList.toggle('slow', Boolean(slow));
+  find('loadStage').textContent = t(slow ? 'loading.slow' : STAGES[stage] ?? 'menu.loading');
+  find('loadSize').textContent = stage === 'models' && size ? `${megabytes(loaded)} / ${megabytes(size)} MB` : '';
+  find('loadPercent').textContent = `${percent}%`;
+  find('wick').setAttribute('aria-valuenow', percent);
 }
 
 function seat(ctx, player, canRemove) {

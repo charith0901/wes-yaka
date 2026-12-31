@@ -1,6 +1,7 @@
 import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { botNames, t } from './lang.js';
+import { fetchModels } from './characters/index.js';
 import { Game } from './core/game.js';
 import { HostSession } from './net/host.js';
 import { GuestSession, errorKey } from './net/guest.js';
@@ -80,7 +81,7 @@ const startGame = async (info) => {
   pendingView = null;
   try {
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    await game.load((progress) => mine === attempt && ui.showScreen('loading', { progress }));
+    await game.load((progress, details) => mine === attempt && ui.showScreen('loading', { progress, ...details }));
   } catch (error) {
     console.error(error);
     if (mine !== attempt) return;
@@ -226,3 +227,6 @@ audio.setVolume(ui.settings.volume);
 ui.showScreen('title', roomInLink() ? { code: roomInLink() } : {});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+if (document.readyState === 'complete') fetchModels();
+else window.addEventListener('load', fetchModels, { once: true });
