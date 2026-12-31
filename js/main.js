@@ -196,6 +196,7 @@ const handlers = {
   voice: () => toggleVoice(),
   setting({ key, value }) {
     if (key === 'volume') audio.setVolume(value);
+    else if (key === 'quality') live.game?.chooseQuality();
   },
   tap({ kind }) {
     audio.unlock();
