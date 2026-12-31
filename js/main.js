@@ -1,0 +1,206 @@
+import { createUI } from './ui/index.js';
+import { createAudio } from './audio/index.js';
+import { botNames, t } from './lang.js';
+import { Game } from './core/game.js';
+import { HostSession } from './net/host.js';
+import { GuestSession, errorKey } from './net/guest.js';
+import { cleanCode } from './net/peer.js';
+
+const REVEAL_SECONDS = 5;
+const canvas = document.getElementById('view');
+const audio = createAudio();
+
+export const live = { session: null, game: null };
+
+let lobby = null;
+let voices = new Set();
+let attempt = 0;
+let pendingView = null;
+let lastResult = null;
+
+const linkFor = (code) => {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('room', code);
+  return url.href;
+};
+
+const roomInLink = () => cleanCode(new URLSearchParams(location.search).get('room'));
+
+const ui = createUI({ root: document.getElementById('ui'), on: (event, payload) => handlers[event]?.(payload) });
+
+const endGame = () => {
+  live.game?.dispose();
+  live.game = null;
+  audio.setIntensity(0);
+};
+
+const toMenu = (code) => {
+  attempt += 1;
+  endGame();
+  live.session?.close();
+  live.session = null;
+  lobby = null;
+  voices.forEach((id) => audio.removeVoice(id));
+  voices = new Set();
+  ui.showScreen('title', code ? { code } : {});
+};
+
+const showLobby = () => {
+  if (!lobby) return;
+  const { session } = live;
+  ui.showScreen('lobby', { ...lobby, code: lobby.code || undefined, link: lobby.code ? linkFor(lobby.code) : undefined, isHost: session.isHost });
+};
+
+const startGame = async (info) => {
+  const mine = ++attempt;
+  endGame();
+  lastResult = null;
+  ui.showScreen('loading', { progress: 0 });
+  const game = new Game({ canvas, ui, audio, session: live.session, info, texts: t });
+  live.game = game;
+  game.voices = voices;
+  game.toggleVoice = toggleVoice;
+  game.onResult = (result) => finish(game, info, result);
+  if (pendingView) game.receive(pendingView);
+  pendingView = null;
+  try {
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    await game.load((progress) => mine === attempt && ui.showScreen('loading', { progress }));
+  } catch (error) {
+    console.error(error);
+    if (mine !== attempt) return;
+    toMenu();
+    ui.message('error.browser');
+    return;
+  }
+  if (mine !== attempt || game.finished) return;
+  while (!game.view) await new Promise((resolve) => setTimeout(resolve, 50));
+  if (mine !== attempt) return;
+  const { me } = game.view;
+  ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role });
+  audio.say(me.isYaka ? 'revealYaka' : 'revealVillager');
+  setTimeout(() => {
+    if (mine !== attempt || game.finished) return;
+    ui.showScreen('match');
+    game.begin();
+  }, REVEAL_SECONDS * 1000);
+};
+
+const finish = (game, info, result) => {
+  const mine = attempt;
+  const yaka = result.players.find((p) => p.isYaka);
+  const won = (yaka.id === info.me) === (result.winner === 'yaka');
+  audio.play(won ? 'win' : 'lose');
+  audio.say(result.winner === 'yaka' ? 'yakaWins' : 'villagersWin');
+  setTimeout(() => {
+    if (mine !== attempt) return;
+    lastResult = { ...result, players: result.players.map((p) => ({ ...p, isMe: p.id === info.me })), isHost: live.session.isHost };
+    ui.showScreen('result', lastResult);
+  }, 900);
+};
+
+const callbacks = {
+  lobby(data) {
+    lobby = data;
+    if (live.game?.finished && !live.session.isHost) return;
+    endGame();
+    showLobby();
+  },
+  start: startGame,
+  view(view) {
+    if (live.game) live.game.receive(view);
+    else pendingView = view;
+  },
+  toast: (key, params) => ui.toast(key, params),
+  ended(key) {
+    toMenu();
+    ui.message(key);
+  },
+  voice(id, stream) {
+    if (stream) {
+      voices.add(id);
+      audio.addVoice(id, stream);
+      audio.setVoicePosition(id, live.game ? { x: 0, y: 200, z: 0 } : { x: 0, y: 0, z: 0 });
+    } else {
+      voices.delete(id);
+      audio.removeVoice(id);
+    }
+  },
+};
+
+const enter = async (session, join) => {
+  const mine = ++attempt;
+  live.session?.close();
+  live.session = session;
+  ui.showScreen('connecting');
+  try {
+    await session.open();
+  } catch (error) {
+    if (mine !== attempt) return;
+    toMenu(join);
+    ui.message(errorKey(error));
+  }
+};
+
+const toggleVoice = async () => {
+  const voice = live.session?.voice;
+  if (!voice?.available) return;
+  const wanted = !voice.active;
+  const ok = await voice.setOn(wanted);
+  if (!ok) ui.toast('toast.micBlocked');
+  else if (live.game) voice.setMuted(live.game.muted);
+};
+
+const handlers = {
+  solo({ name, players }) {
+    const session = new HostSession({ name, on: callbacks, botNames });
+    live.session?.close();
+    live.session = session;
+    session.fillBots(players || 4);
+  },
+  host: ({ name }) => enter(new HostSession({ name, on: callbacks, botNames })),
+  join: ({ code, name }) => enter(new GuestSession({ name, code, on: callbacks }), code),
+  pickRole: ({ role }) => live.session?.pickRole(role),
+  addBot: () => live.session?.addBot?.(),
+  removeBot: ({ id }) => live.session?.removeBot?.(id),
+  start() {
+    if (live.session && !live.session.start()) ui.toast('toast.needPlayers');
+  },
+  again() {
+    endGame();
+    if (live.session?.isHost) live.session.backToLobby();
+    else if (live.session?.playing === false || lobby) showLobby();
+  },
+  menu: () => toMenu(),
+  leave: () => toMenu(),
+  action({ id, down }) {
+    live.game?.action(id, down);
+  },
+  slot: ({ index }) => live.game?.slot(index),
+  chat({ id }) {
+    live.session?.command({ name: 'chat', id });
+  },
+  vote: ({ target }) => live.session?.command({ name: 'vote', target }),
+  voice: () => toggleVoice(),
+  setting({ key, value }) {
+    if (key === 'volume') audio.setVolume(value);
+  },
+  tap({ kind }) {
+    audio.unlock();
+    audio.play(`ui_${kind}`);
+  },
+};
+
+const wake = () => audio.unlock();
+window.addEventListener('pointerdown', wake, { once: true });
+window.addEventListener('keydown', wake, { once: true });
+window.addEventListener('pagehide', () => live.session?.close());
+window.addEventListener('dragstart', (event) => event.preventDefault());
+document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
+
+audio.setVolume(ui.settings.volume);
+ui.showScreen('title', roomInLink() ? { code: roomInLink() } : {});
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

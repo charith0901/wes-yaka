@@ -1,0 +1,236 @@
+import { t, getLanguage, setLanguage } from '../lang.js';
+import { h } from './dom.js';
+import { icon } from './icons.js';
+import { maskFace, portrait, splitFace } from './faces.js';
+import { backdrop } from './backdrop.js';
+
+export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
+const YAKA_MASK = { mahasona: 'maru', riri: 'gini', mohini: 'ratnakuta' };
+const CODE_LENGTH = 8;
+
+const button = (name, text, onclick, className = '') =>
+  h('button', { class: `btn ${className}`, type: 'button', onclick, html: icon(name) }, text ? h('span', null, text) : null);
+
+const round = (name, label, onclick, className = 'round') =>
+  h('button', { class: className, type: 'button', 'aria-label': label, title: label, onclick, html: icon(name) });
+
+const pic = (html, className = 'pic') => h('span', { class: className, html });
+
+function langButton() {
+  const next = getLanguage() === 'si' ? 'en' : 'si';
+  return h('button', { class: 'lang', type: 'button', lang: next, onclick: () => setLanguage(next) }, t(`language.${next}`));
+}
+
+function sheet(title, onclose, ...body) {
+  return h('div', { class: 'screen sheet' },
+    h('div', { class: 'card', role: 'dialog', 'aria-label': title },
+      h('div', { class: 'cardHead' }, h('h2', null, title), onclose ? round('close', t('menu.close'), onclose) : null),
+      ...body));
+}
+
+export function titleScreen(ctx) {
+  const { emit, state, open } = ctx;
+  const name = h('input', {
+    class: 'field', type: 'text', maxLength: 12, autocomplete: 'off', value: state.name,
+    placeholder: t('menu.name'), 'aria-label': t('menu.name'), oninput: () => ctx.setName(name.value)
+  });
+  return h('div', { class: 'screen title' },
+    h('div', { class: 'scene', html: backdrop() }),
+    h('div', { class: 'left' },
+      h('div', null,
+        h('h1', { class: 'logo' }, t('game.name')),
+        h('p', { class: 'tagline' }, t('game.tagline'))),
+      h('div', { class: 'stack' },
+        name,
+        h('div', { class: 'pair' },
+          button('house', t('menu.host'), () => emit('host', { name: ctx.playerName() }), 'primary'),
+          button('people', t('menu.join'), () => open('join'))),
+        button('person', t('menu.solo'), () => open('solo')))),
+    h('div', { html: splitFace() }),
+    h('div', { class: 'corner' },
+      langButton(),
+      round('help', t('menu.help'), () => open('help')),
+      round('settings', t('menu.settings'), () => open('settings')),
+      document.fullscreenEnabled ? round('full', t('menu.fullscreen'), ctx.fullscreen) : null));
+}
+
+export function joinPanel(ctx, close) {
+  const go = h('button', { class: 'btn primary', type: 'submit' }, t('menu.joinGo'));
+  const clean = () => {
+    code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+    go.disabled = code.value.length < 4;
+  };
+  const code = h('input', {
+    class: 'field code', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false,
+    'aria-label': t('menu.code'), value: ctx.state.code ?? '', oninput: clean
+  });
+  const name = h('input', {
+    class: 'field', type: 'text', maxLength: 12, autocomplete: 'off', value: ctx.state.name,
+    placeholder: t('menu.name'), 'aria-label': t('menu.name'), oninput: () => ctx.setName(name.value)
+  });
+  clean();
+  return sheet(t('menu.code'), close,
+    h('form', {
+      class: 'stack',
+      onsubmit: (event) => {
+        event.preventDefault();
+        if (!go.disabled) ctx.emit('join', { code: code.value, name: ctx.playerName() });
+      }
+    }, code, h('div', { class: 'row' }, h('div', { class: 'grow' }, name), go)));
+}
+
+export function soloPanel(ctx, close) {
+  return sheet(t('menu.players'), close,
+    h('div', { class: 'seg' }, ...[4, 5, 6].map((count) =>
+      h('button', {
+        class: 'btn', type: 'button', style: 'font-size:26px',
+        onclick: () => ctx.emit('solo', { name: ctx.playerName(), players: count })
+      }, String(count)))));
+}
+
+export function settingsPanel(ctx, close) {
+  const { settings } = ctx;
+  const range = (key, min, max) => h('input', {
+    type: 'range', min, max, step: 0.05, value: settings[key], 'aria-label': t(`settings.${key}`),
+    oninput: (event) => ctx.setSetting(key, Number(event.target.value))
+  });
+  const choice = (key, options, value, pick) => h('div', { class: 'seg' }, ...options.map(([id, label]) =>
+    h('button', {
+      type: 'button', 'aria-pressed': String(id === value), lang: key === 'language' ? id : undefined,
+      onclick: (event) => {
+        event.currentTarget.parentNode.childNodes.forEach((node) => node.setAttribute('aria-pressed', String(node === event.currentTarget)));
+        pick(id);
+      }
+    }, label)));
+  const line = (key, control) => h('div', { class: 'setting' }, h('span', { class: 'label' }, t(`settings.${key}`)), control);
+  return sheet(t('menu.settings'), close,
+    line('language', choice('language', ['si', 'en'].map((id) => [id, t(`language.${id}`)]), getLanguage(), setLanguage)),
+    line('volume', range('volume', 0, 1)),
+    line('look', range('look', 0.3, 2)),
+    line('quality', choice('quality', ['auto', 'low', 'high'].map((id) => [id, t(`settings.${id}`)]), settings.quality, (id) => ctx.setSetting('quality', id))));
+}
+
+export function helpPanel(ctx, close) {
+  const tips = [
+    ['change', 'help.find'], ['place', 'help.place'], ['lamp', 'help.lamp'],
+    ['throw', 'help.throw'], ['free', 'help.free'], ['cellar', 'help.escape'],
+    ['run', ctx.touch ? 'help.move' : 'help.moveKeys'], ['eye', ctx.touch ? 'help.look' : 'help.lookMouse']
+  ];
+  const panel = sheet(t('menu.help'), close,
+    h('div', { class: 'helpGrid' }, ...tips.map(([name, key]) => h('div', { html: icon(name) }, h('span', null, t(key))))));
+  panel.firstChild.classList.add('wide');
+  return panel;
+}
+
+export function connectingScreen(ctx) {
+  return h('div', { class: 'screen sheet' },
+    h('div', { class: 'card center' },
+      h('div', { class: 'spin', html: maskFace('gini') }),
+      h('b', null, t('menu.connecting')),
+      button('close', t('menu.cancel'), () => ctx.emit('leave'))));
+}
+
+export function loadingScreen(ctx, data) {
+  return h('div', { class: 'screen sheet' },
+    h('div', { class: 'card center' },
+      h('div', { class: 'spin', html: maskFace('gini') }),
+      h('b', null, t('menu.loading')),
+      h('div', { class: 'bar' }, h('i', { style: `transform:scaleX(${data.progress ?? 0})` }))));
+}
+
+function seat(ctx, player, canRemove) {
+  const tag = player.isMe ? t('lobby.you') : '';
+  return h('div', { class: `seat ${player.isMe ? 'me' : ''}` },
+    pic(portrait(player.role)),
+    h('span', { class: 'who' },
+      h('b', null, player.name),
+      h('small', null, [t(`role.${player.role}`), tag].filter(Boolean).join(' · '))),
+    player.isBot && !canRemove ? h('span', { class: 'tag', title: t('lobby.bot'), html: icon('bot') }) : null,
+    player.isHost ? h('span', { class: 'tag', title: t('lobby.host'), html: icon('crown') }) : null,
+    canRemove ? round('close', t('lobby.removeBot'), () => ctx.emit('removeBot', { id: player.id }), 'kick') : null);
+}
+
+export function lobbyScreen(ctx, data) {
+  const { players = [], isHost, min = 4, max = 6, code, link } = data;
+  const me = players.find((player) => player.isMe);
+  const taken = new Set(players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role));
+  const ready = players.length >= min;
+  const seats = players.map((player) => seat(ctx, player, isHost && player.isBot));
+  for (let index = players.length; index < max; index += 1) {
+    seats.push(isHost
+      ? h('button', { class: 'seat empty', type: 'button', 'aria-label': t('lobby.addBot'), title: t('lobby.addBot'), onclick: () => ctx.emit('addBot'), html: icon('plus') + icon('bot') })
+      : h('div', { class: 'seat empty' }, t('lobby.empty')));
+  }
+  const role = me?.role ?? ROLES[0];
+  return h('div', { class: 'screen lobby' },
+    h('div', { class: 'lobbyHead' },
+      round('back', t('menu.back'), () => ctx.emit('leave')),
+      code ? h('span', { class: 'codeText', 'aria-label': t('menu.code') }, code) : null,
+      code ? button('share', t('lobby.share'), () => ctx.share(code, link)) : h('h2', null, t('menu.solo')),
+      h('span', { class: 'space' }),
+      langButton()),
+    h('div', { class: 'seats' }, ...seats),
+    h('div', { class: 'picker' },
+      h('div', { class: 'roles', 'aria-label': t('lobby.pick') }, ...ROLES.map((id) => h('button', {
+        type: 'button', disabled: taken.has(id), 'aria-pressed': String(id === role),
+        'aria-label': taken.has(id) ? `${t(`role.${id}`)}, ${t('lobby.taken')}` : t(`role.${id}`),
+        onclick: () => ctx.emit('pickRole', { role: id }), html: portrait(id)
+      }))),
+      h('div', { class: 'roleInfo', html: icon(role) },
+        h('div', null, h('b', null, t(`role.${role}`)), h('span', null, t(`ability.${role}`))))),
+    h('div', { class: 'lobbyFoot' },
+      h('span', { class: 'label' }, !ready ? t('lobby.waitPlayers') : isHost ? '' : t('lobby.waitHost')),
+      isHost ? button('door', t('menu.start'), () => ctx.emit('start'), 'primary') : null));
+}
+
+export function lobbyReady(node, data) {
+  const start = node.querySelector('.lobbyFoot .btn');
+  if (start) start.disabled = (data.players?.length ?? 0) < (data.min ?? 4);
+}
+
+export function revealScreen(ctx, { isYaka, yakaType, role }) {
+  const kind = isYaka ? yakaType : role;
+  const label = isYaka ? `yaka.${kind}` : `role.${kind}`;
+  const skill = isYaka ? `yakaAbility.${kind}` : `ability.${kind}`;
+  return h('div', { class: `screen reveal ${isYaka ? 'isYaka' : ''}` },
+    h('div', { class: 'art', html: isYaka ? maskFace(YAKA_MASK[yakaType]) : portrait(role) }),
+    h('div', null,
+      h('h1', null, t(isYaka ? 'reveal.yaka' : 'reveal.villager')),
+      h('p', null, t(isYaka ? 'reveal.yakaGoal' : 'reveal.villagerGoal')),
+      h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
+}
+
+export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
+  const yakaWon = winner === 'yaka';
+  const yaka = players.find((player) => player.isYaka);
+  const count = players.filter((player) => !player.isYaka && player.status === 'cellar').length;
+  const why = reason === 'escaped' ? t(count === 1 ? 'result.escapedOne' : 'result.escaped', { count }) : reason ? t(`result.${reason}`) : '';
+  return h('div', { class: `screen result ${yakaWon ? 'yakaWon' : ''}` },
+    h('div', null, h('h1', null, t(yakaWon ? 'result.yaka' : 'result.villagers')), h('p', null, why)),
+    h('div', { class: 'lineup' }, ...players.map((player) => {
+      const out = !player.isYaka && player.status !== 'cellar';
+      return h('div', { class: player.isYaka ? 'yaka' : out ? 'out' : '' },
+        pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role)),
+        h('span', null, player.name),
+        player.isYaka && player.yakaType ? h('span', null, t(`yaka.${player.yakaType}`)) : null);
+    })),
+    h('div', { class: 'actions', 'aria-label': yaka ? t('result.yakaWas', { name: yaka.name }) : undefined },
+      button('back', t('result.menu'), () => ctx.emit('menu')),
+      isHost === false ? h('span', { class: 'label', style: 'align-self:center' }, t('lobby.waitHost')) : button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
+}
+
+export function messagePanel(ctx, key, params, close) {
+  return sheet(t('error.title'), null,
+    h('p', { style: 'margin:0;font-size:17px' }, t(key, params)),
+    button('check', t('menu.ok'), close, 'primary'));
+}
+
+export function pausePanel(ctx, close) {
+  return sheet(t('pause.title'), null,
+    h('div', { class: 'stack' },
+      button('run', t('pause.resume'), close, 'primary'),
+      h('div', { class: 'pair' },
+        button('settings', t('menu.settings'), () => ctx.open('settings')),
+        button('help', t('menu.help'), () => ctx.open('help'))),
+      button('back', t('pause.leave'), () => ctx.emit('leave'), 'danger')));
+}
