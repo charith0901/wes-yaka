@@ -101,6 +101,7 @@ const si = {
   'button.run': 'දුවන්න',
   'button.chat': 'කෙටි පණිවිඩ',
   'button.voice': 'මයික් එක',
+  'button.map': 'සිතියම',
   'button.pause': 'නවත්තන්න',
   'button.slot': 'බඩු {number}',
 
@@ -192,6 +193,20 @@ const si = {
   'room.grainStore': 'අටුව',
   'room.yard': 'මිදුල',
   'room.well': 'ළිඳ',
+  'room.study': 'ලියන කාමරය',
+  'room.stairHall': 'පඩිපෙළ',
+  'room.cellarHall': 'බිම්ගෙයි දොර',
+  'room.drumRoom': 'බෙර කාමරය',
+  'room.gallery': 'කොරිඩෝව',
+  'room.upperHall': 'උඩ සාලය',
+  'room.upperWest': 'උඩ කාමරය',
+  'room.upperEast': 'පඩිපෙළ',
+  'room.loft': 'උඩ ගබඩාව',
+  'room.cartShed': 'කරත්ත මඩුව',
+  'room.bell': 'සීනුව',
+
+  'floor.ground': 'පහළ මහල',
+  'floor.upper': 'උඩ මහල',
 
   'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි'
 };
@@ -297,6 +312,7 @@ const en = {
   'button.run': 'Run',
   'button.chat': 'Quick chat',
   'button.voice': 'Microphone',
+  'button.map': 'Map',
   'button.pause': 'Pause',
   'button.slot': 'Item {number}',
 
@@ -388,6 +404,20 @@ const en = {
   'room.grainStore': 'Grain store',
   'room.yard': 'Yard',
   'room.well': 'Well',
+  'room.study': 'Study',
+  'room.stairHall': 'Stairs',
+  'room.cellarHall': 'Cellar door',
+  'room.drumRoom': 'Drum room',
+  'room.gallery': 'Corridor',
+  'room.upperHall': 'Upper hall',
+  'room.upperWest': 'Upper bedroom',
+  'room.upperEast': 'Stairs',
+  'room.loft': 'Loft',
+  'room.cartShed': 'Cart shed',
+  'room.bell': 'Bell',
+
+  'floor.ground': 'Ground floor',
+  'floor.upper': 'Upper floor',
 
   'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy'
 };

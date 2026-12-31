@@ -156,6 +156,7 @@ export class Input {
       this.on.action(KEYS[e.code], true);
     } else if (/^Digit[1-3]$/.test(e.code)) this.on.slot(Number(e.code[5]) - 1);
     else if (e.code === 'KeyC') this.on.wheel();
+    else if (e.code === 'KeyM') this.on.map();
     else if (e.code === 'KeyV') this.on.voice();
     else if (e.code === 'KeyP') this.on.pause();
   }
