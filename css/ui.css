@@ -582,9 +582,9 @@ body {
 .seats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-auto-rows: minmax(48px, 62px);
+  grid-auto-rows: minmax(40px, 56px);
   align-content: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .seat {
@@ -806,7 +806,8 @@ body {
 }
 
 .lineup div {
-  width: clamp(64px, 11vw, 92px);
+  flex: 0 1 clamp(64px, 11vw, 92px);
+  min-width: 0;
 }
 
 .lineup .pic {
@@ -1481,7 +1482,8 @@ body {
 }
 
 .suspects button {
-  width: clamp(84px, 13vw, 116px);
+  flex: 0 1 clamp(84px, 13vw, 116px);
+  min-width: 0;
 }
 
 .vote .small {
@@ -1578,6 +1580,180 @@ body {
   color: var(--ochre);
 }
 
+.ui {
+  --map: 116px;
+}
+
+.ui.keys {
+  --map: clamp(150px, 25vh, 230px);
+}
+
+.miniMap {
+  position: absolute;
+  left: var(--safe-l);
+  top: var(--safe-t);
+  width: var(--map);
+  height: var(--map);
+}
+
+.keys .miniMap {
+  top: auto;
+  bottom: var(--safe-b);
+}
+
+.mapFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #16241d;
+  contain: strict;
+}
+
+.miniMap .mapFrame {
+  bottom: 20px;
+  border-radius: 14px 14px 0 0;
+  opacity: 0.88;
+  box-shadow: 0 0 0 2px rgba(255, 243, 220, 0.34);
+}
+
+.mapSheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.mapSheet svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mapSheet .yard { fill: #1b2e24; }
+.mapSheet .tree { fill: #2c4a35; }
+.mapSheet .room { fill: #6b4a38; }
+.mapSheet .porch { fill: #54463a; }
+.mapSheet .open { fill: #35533f; }
+.mapSheet .below { fill: #3d2b35; }
+.mapSheet .under { fill: #26312b; }
+.mapSheet .well { fill: #6fa6d6; }
+.mapSheet .bell { fill: var(--ochre); }
+
+.mapSheet path {
+  fill: none;
+  stroke-width: 0.5;
+}
+
+.mapSheet .wall { stroke: #f0dcc0; }
+.mapSheet .belowWall { stroke: #a98a97; stroke-dasharray: 0.9 0.6; }
+.mapSheet .steps { stroke: rgba(255, 243, 220, 0.5); stroke-width: 0.16; }
+.mapSheet .gap { stroke: #6b4a38; stroke-width: 0.6; }
+.mapSheet .jailDoor { stroke: #e2543d; stroke-width: 0.7; }
+.mapSheet .goalDoor { stroke: var(--ochre); stroke-width: 1.1; }
+
+.mapSheet text {
+  fill: var(--paper);
+  font: 700 1.5px var(--body);
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #1a1218;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
+.mapSheet .goal {
+  fill: var(--ochre);
+}
+
+.mapArrow {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  will-change: transform;
+}
+
+.mapArrow svg {
+  display: block;
+  fill: #ff5a3c;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.mapName {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: 0 0 14px 14px;
+  background: rgba(18, 12, 16, 0.82);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bigMap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, calc(60 * max(6.6px, (100vh - 20px) / 64)));
+  height: calc(100vh - 20px);
+  transform: translate(-50%, -50%);
+}
+
+.bigMap .mapFrame {
+  box-shadow: 0 0 0 3px var(--line), 0 8px 40px rgba(0, 0, 0, 0.6);
+}
+
+.bigMap .mapArrow {
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+}
+
+.mapTitle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(18, 12, 16, 0.86);
+}
+
+.ui:not(.keys) .topLeft {
+  left: calc(var(--safe-l) + var(--map) + 8px);
+  flex-direction: column;
+}
+
+.ui:not(.keys) .bigMap {
+  left: calc(50% + 14px);
+}
+
+.ui:not(.keys) .said {
+  top: calc(var(--safe-t) + var(--map) + 8px);
+}
+
+.ui:not(.keys) .hud .said > div:nth-last-child(n + 3) {
+  display: none;
+}
+
+.keys .act.runBtn {
+  left: calc(var(--safe-l) + var(--map) + 14px);
+}
+
 @media (orientation: portrait) and (pointer: coarse) {
   .turn {
     display: flex;
@@ -1603,7 +1779,7 @@ body {
   }
 
   .lineup div {
-    width: 128px;
+    flex-basis: 128px;
   }
 }
 
@@ -1634,6 +1810,17 @@ body {
 
   .crew {
     gap: 2px;
+  }
+
+  .crew:has(> div:nth-child(6)) div {
+    width: 22px;
+    height: 22px;
+  }
+
+  .crew:has(> div:nth-child(6)) .ico {
+    inset: 3px;
+    width: 16px;
+    height: 16px;
   }
 }
 

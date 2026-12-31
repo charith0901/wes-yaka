@@ -83,6 +83,7 @@ export function createUI({ root, on }) {
       }
     },
     toggleWheel,
+    toggleMap,
     setPause
   };
 
@@ -179,8 +180,13 @@ export function createUI({ root, on }) {
   function toggleWheel(open = !wheel) {
     if (open === Boolean(wheel)) return;
     if (open && screen.name !== 'match') return;
+    if (open) hud.toggleMap(false);
     wheel = open ? createWheel(pickChat, () => toggleWheel(false)) : null;
     wheelLayer.replaceChildren(...(wheel ? [wheel] : []));
+  }
+
+  function toggleMap(open) {
+    if (screen.name === 'match' && !isBlocking()) hud.toggleMap(open);
   }
 
   function pickChat(id) {
@@ -196,6 +202,7 @@ export function createUI({ root, on }) {
       return;
     }
     pauseOpen = true;
+    hud.toggleMap(false);
     toggleWheel(false);
     openPanel('pause');
     emit('pause', { open: true });
@@ -203,7 +210,10 @@ export function createUI({ root, on }) {
 
   function updateHud(view) {
     const voting = Boolean(view?.vote);
-    if (voting && !hud.isVoting()) toggleWheel(false);
+    if (voting && !hud.isVoting()) {
+      toggleWheel(false);
+      hud.toggleMap(false);
+    }
     ui.classList.toggle('voting', voting);
     hud.update(view);
   }
@@ -256,7 +266,7 @@ export function createUI({ root, on }) {
   relabel();
 
   return {
-    showScreen, message, toast, toggleWheel, setPause, updateHud, isBlocking,
+    showScreen, message, toast, toggleWheel, toggleMap, setPause, updateHud, isBlocking,
     chat: hud.chat,
     setStick: hud.setStick,
     fullscreen: ctx.fullscreen,

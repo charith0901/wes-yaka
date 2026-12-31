@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-079e5ab6c1';
+const CACHE = 'wes-yaka-3db42a5b58';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -91,6 +91,7 @@ const FILES = [
   './js/ui/hud.js',
   './js/ui/icons.js',
   './js/ui/index.js',
+  './js/ui/map.js',
   './js/ui/screens.js',
   './js/ui/wheel.js',
   './js/world/builder.js',
@@ -104,6 +105,9 @@ const FILES = [
   './js/world/yard.js',
   './manifest.webmanifest',
   './models/mahasona.glb',
+  './models/masks.glb',
+  './models/mohini.glb',
+  './models/riri.glb',
   './vendor/peerjs.min.js',
   './vendor/three.core.js',
   './vendor/three.module.js',

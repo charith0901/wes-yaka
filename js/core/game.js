@@ -108,7 +108,7 @@ export class Game {
     this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality, onThunder: (delay) => this.thunder(delay) });
     progress(0.8);
     this.actors = new Actors({ scene: this.scene, fx: this.fx, roster: this.roster, quality: this.quality });
-    this.hands = createHands(this.role);
+    this.hands = createHands(this.role, this.names.get(this.me).look);
     this.camera.add(this.hands.group);
     this.fx.adopt?.(this.hands.group);
     this.loose = new THREE.Group();
@@ -124,6 +124,7 @@ export class Game {
           this.ui.toggleWheel();
           this.input.unlock();
         },
+        map: () => this.ui.toggleMap(),
         voice: () => this.toggleVoice?.(),
         pause: () => this.pause(),
         unlocked: () => {
@@ -365,7 +366,7 @@ export class Game {
     }
     if (type === 'chat') {
       const from = this.names.get(event.from);
-      this.ui.chat({ name: from.name, role: from.role, id: event.chat, playerId: event.from });
+      this.ui.chat({ name: from.name, role: from.role, look: from.look, id: event.chat, playerId: event.from });
       this.audio.say(event.chat, event.from === this.me ? undefined : at);
       return;
     }
@@ -556,10 +557,11 @@ export class Game {
       escape: view.phase === 'escape',
       masks: view.masks,
       prompt: me.prompt,
+      at: { x: this.position.x, z: this.position.z, yaw: this.input.yaw, room: this.room },
       danger: me.danger,
       players: view.roster.map((r) => {
         const p = this.names.get(r.id);
-        return { id: r.id, name: p.name, role: p.role, status: r.status, isMe: r.id === this.me, talking: false };
+        return { id: r.id, name: p.name, role: p.role, look: p.look, status: r.status, isMe: r.id === this.me, talking: false };
       }),
       me: {
         role: this.role,
@@ -579,7 +581,7 @@ export class Game {
       vote: view.vote && {
         left: view.vote.left,
         mine: view.vote.mine,
-        players: view.vote.players.map((v) => ({ id: v.id, votes: v.votes, name: this.names.get(v.id).name, role: this.names.get(v.id).role })),
+        players: view.vote.players.map((v) => ({ id: v.id, votes: v.votes, name: this.names.get(v.id).name, role: this.names.get(v.id).role, look: this.names.get(v.id).look })),
       },
       voice: { available: Boolean(this.session.voice?.available), on: Boolean(this.session.voice?.active) },
     });

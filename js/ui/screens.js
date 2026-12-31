@@ -82,7 +82,7 @@ export function joinPanel(ctx, close) {
 
 export function soloPanel(ctx, close) {
   return sheet(t('menu.players'), close,
-    h('div', { class: 'seg' }, ...[4, 5, 6].map((count) =>
+    h('div', { class: 'seg' }, ...[4, 5, 6, 7, 8].map((count) =>
       h('button', {
         class: 'btn', type: 'button', style: 'font-size:26px',
         onclick: () => ctx.emit('solo', { name: ctx.playerName(), players: count })
@@ -149,7 +149,7 @@ export function loadingScreen(ctx, data) {
 function seat(ctx, player, canRemove) {
   const tag = player.isMe ? t('lobby.you') : '';
   return h('div', { class: `seat ${player.isMe ? 'me' : ''}` },
-    pic(portrait(player.role)),
+    pic(portrait(player.role, player.look)),
     h('span', { class: 'who' },
       h('b', null, player.name),
       h('small', null, [t(`role.${player.role}`), tag].filter(Boolean).join(' · '))),
@@ -159,9 +159,10 @@ function seat(ctx, player, canRemove) {
 }
 
 export function lobbyScreen(ctx, data) {
-  const { players = [], isHost, min = 4, max = 6, code, link } = data;
+  const { players = [], isHost, min = 4, max = 8, seats: roleSeats = 1, code, link } = data;
   const me = players.find((player) => player.isMe);
-  const taken = new Set(players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role));
+  const people = players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role);
+  const taken = new Set(ROLES.filter((id) => people.filter((other) => other === id).length >= roleSeats));
   const ready = players.length >= min;
   const seats = players.map((player) => seat(ctx, player, isHost && player.isBot));
   for (let index = players.length; index < max; index += 1) {
@@ -196,12 +197,12 @@ export function lobbyReady(node, data) {
   if (start) start.disabled = (data.players?.length ?? 0) < (data.min ?? 4);
 }
 
-export function revealScreen(ctx, { isYaka, yakaType, role }) {
+export function revealScreen(ctx, { isYaka, yakaType, role, look }) {
   const kind = isYaka ? yakaType : role;
   const label = isYaka ? `yaka.${kind}` : `role.${kind}`;
   const skill = isYaka ? `yakaAbility.${kind}` : `ability.${kind}`;
   return h('div', { class: `screen reveal ${isYaka ? 'isYaka' : ''}` },
-    h('div', { class: 'art', html: isYaka ? maskFace(YAKA_MASK[yakaType]) : portrait(role) }),
+    h('div', { class: 'art', html: isYaka ? maskFace(YAKA_MASK[yakaType]) : portrait(role, look) }),
     h('div', null,
       h('h1', null, t(isYaka ? 'reveal.yaka' : 'reveal.villager')),
       h('p', null, t(isYaka ? 'reveal.yakaGoal' : 'reveal.villagerGoal')),
@@ -218,7 +219,7 @@ export function resultScreen(ctx, { winner, reason, players = [], online }) {
     h('div', { class: 'lineup' }, ...players.map((player) => {
       const out = !player.isYaka && player.status !== 'cellar';
       return h('div', { class: player.isYaka ? 'yaka' : out ? 'out' : '' },
-        pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role)),
+        pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role, player.look)),
         h('span', null, player.name),
         player.isYaka && player.yakaType ? h('span', null, t(`yaka.${player.yakaType}`)) : null);
     })),

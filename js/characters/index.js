@@ -18,12 +18,12 @@ function level(quality) {
   return 'medium';
 }
 
-export function createCharacter({ role, yakaType, quality } = {}) {
-  return new Character({ role, yakaType, quality: level(quality) });
+export function createCharacter({ role, yakaType, look, quality } = {}) {
+  return new Character({ role, yakaType, look, quality: level(quality) });
 }
 
-export function createHands(kind) {
-  return new Hands(kind);
+export function createHands(kind, look) {
+  return new Hands(kind, look);
 }
 
 const nextFrame = () => new Promise((resolve) => {

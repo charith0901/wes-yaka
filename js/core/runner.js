@@ -30,7 +30,7 @@ export class Runner {
     this.last = this.begunAt;
     this.owed = 0;
     this.ticks = 0;
-    this.onStarted(this.match.players.map((p) => ({ id: p.id, name: p.name, role: p.role })));
+    this.onStarted(this.match.players.map((p) => ({ id: p.id, name: p.name, role: p.role, look: p.look })));
     this.publish();
     this.timer = setInterval(() => this.loop(), 1000 / 30);
   }

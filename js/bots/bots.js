@@ -46,7 +46,7 @@ export class Bots {
     this.random = random;
     this.brains = new Map();
     this.pathBudget = 0;
-    this.haste = { 4: 1, 5: 0.65, 6: 0.45 }[match.players.length];
+    this.haste = { 4: 1, 5: 0.65, 6: 0.45, 7: 0.3, 8: 0.2 }[match.players.length];
     for (const p of match.players) if (p.bot) this.add(p.id);
   }
 
