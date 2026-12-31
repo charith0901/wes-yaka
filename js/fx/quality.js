@@ -63,11 +63,12 @@ export function createQualityScaler({ renderer, pacer, setting = 'auto', onLevel
   const { steps, start } = plan(setting);
   const desktop = steps === DESKTOP_STEPS;
   const longest = desktop ? 320 : 80;
-  const weak = desktop ? DESKTOP_WEAK : WEAK;
+  const patienceForDips = desktop ? 3 : 1;
   let step = start;
   let elapsed = 0;
   let frames = 0;
   let steady = 0;
+  let dips = 0;
   let patience = 10;
   let settle = 2;
   let trial = null;
@@ -93,12 +94,16 @@ export function createQualityScaler({ renderer, pacer, setting = 'auto', onLevel
     elapsed = 0;
     frames = 0;
     steady = 0;
+    dips = 0;
   }
 
   renderer.setPixelRatio(ratioOf(steps[step]));
 
   function judge(share) {
     const lower = neighbour(1);
+    const slower = desktop && lower !== null && steps[lower].fps < steps[step].fps;
+    const weak = slower ? DESKTOP_WEAK : WEAK;
+    dips = share < weak ? dips + 1 : 0;
     if (trial) {
       const helped = share > trial.share * 1.06;
       const wasted = helped ? 0 : trial.wasted + 1;
@@ -110,13 +115,13 @@ export function createQualityScaler({ renderer, pacer, setting = 'auto', onLevel
         apply(from);
         return;
       }
-      if (share < weak && lower !== null) {
+      if (share < weak && lower !== null && !desktop) {
         trial = { share, wasted, from: wasted ? from : step };
         apply(lower);
         return;
       }
     }
-    if (share < weak && hold <= 0 && lower !== null) {
+    if (dips >= (slower ? 1 : patienceForDips) && hold <= 0 && lower !== null) {
       trial = { share, wasted: 0, from: step };
       patience = Math.min(longest, patience * 2);
       apply(lower);
