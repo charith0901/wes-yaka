@@ -6,7 +6,9 @@ const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint1
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const DIVISOR = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
 
-const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('yaka') === 'new';
+const PATIENCE = 25000;
+
+const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('yaka') !== 'old';
 const models = new Map();
 let enabled = wanted;
 
@@ -90,7 +92,7 @@ async function readTexture(file, buffer, info, color) {
 }
 
 async function load(kind) {
-  const response = await fetch(FILES[kind]);
+  const response = await fetch(FILES[kind], { signal: AbortSignal.timeout?.(PATIENCE) });
   if (!response.ok) throw new Error(`${response.status} ${FILES[kind]}`);
   const buffer = await response.arrayBuffer();
   const file = readFile(buffer);
