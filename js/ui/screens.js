@@ -208,7 +208,7 @@ export function revealScreen(ctx, { isYaka, yakaType, role }) {
       h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
 }
 
-export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
+export function resultScreen(ctx, { winner, reason, players = [], online }) {
   const yakaWon = winner === 'yaka';
   const yaka = players.find((player) => player.isYaka);
   const count = players.filter((player) => !player.isYaka && player.status === 'cellar').length;
@@ -223,8 +223,8 @@ export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
         player.isYaka && player.yakaType ? h('span', null, t(`yaka.${player.yakaType}`)) : null);
     })),
     h('div', { class: 'actions', 'aria-label': yaka ? t('result.yakaWas', { name: yaka.name }) : undefined },
-      button('back', t('result.menu'), () => ctx.emit('menu')),
-      isHost === false ? h('span', { class: 'label', style: 'align-self:center' }, t('lobby.waitHost')) : button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
+      button('back', t(online ? 'result.leave' : 'result.menu'), () => ctx.emit('menu')),
+      button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
 }
 
 export function messagePanel(ctx, key, params, close) {
