@@ -1,22 +1,70 @@
-export const STEPS = [
-  { level: 'high', ratio: 1.6 },
-  { level: 'high', ratio: 1.3 },
-  { level: 'medium', ratio: 1.15 },
-  { level: 'medium', ratio: 0.95 },
-  { level: 'low', ratio: 0.85 },
-  { level: 'low', ratio: 0.65 },
+const PHONE_STEPS = [
+  { level: 'high', ratio: 1.6, fps: 60 },
+  { level: 'high', ratio: 1.3, fps: 60 },
+  { level: 'medium', ratio: 1.15, fps: 60 },
+  { level: 'medium', ratio: 0.95, fps: 60 },
+  { level: 'low', ratio: 0.85, fps: 60 },
+  { level: 'low', ratio: 0.65, fps: 60 },
 ];
 
-export function guessStep() {
-  const phone = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+const DESKTOP_STEPS = [
+  { level: 'high', ratio: 1.6, fps: 60 },
+  { level: 'high', ratio: 1.6, fps: 40 },
+  { level: 'high', ratio: 1.6, fps: 30 },
+  { level: 'high', ratio: 1.3, fps: 30 },
+  { level: 'medium', ratio: 1.15, fps: 30 },
+  { level: 'medium', ratio: 0.95, fps: 30 },
+  { level: 'low', ratio: 0.85, fps: 30 },
+  { level: 'low', ratio: 0.65, fps: 30 },
+];
+
+const FIXED = { high: [PHONE_STEPS[0]], low: [PHONE_STEPS[4]] };
+const SAMPLES = 90;
+const WEAK = 0.83;
+const DESKTOP_WEAK = 0.93;
+const STEADY = 0.95;
+
+const isPhone = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+
+function plan(setting) {
+  if (FIXED[setting]) return { steps: FIXED[setting], start: 0 };
   const cores = navigator.hardwareConcurrency ?? 4;
   const memory = navigator.deviceMemory ?? 4;
-  if (!phone) return cores >= 4 ? 0 : 2;
-  if (cores >= 8 && memory >= 6) return 1;
-  return cores >= 6 && memory >= 4 ? 2 : 4;
+  if (!isPhone()) return { steps: DESKTOP_STEPS, start: cores >= 4 ? 0 : 4 };
+  if (cores >= 8 && memory >= 6) return { steps: PHONE_STEPS, start: 1 };
+  return { steps: PHONE_STEPS, start: cores >= 6 && memory >= 4 ? 2 : 4 };
 }
 
-export function createQualityScaler({ renderer, onLevel = () => {}, start = guessStep() }) {
+export function createFramePacer() {
+  const gaps = [];
+  let refresh = 1000 / 60;
+  let seen = null;
+  let drawn = -Infinity;
+
+  const every = (fps) => Math.max(1, Math.floor(1000 / refresh / fps + 0.25));
+
+  return {
+    rate: (fps) => 1000 / refresh / every(fps),
+    due(stamp, fps) {
+      if (seen !== null && stamp > seen) gaps.push(stamp - seen);
+      seen = stamp;
+      if (gaps.length >= SAMPLES) {
+        gaps.sort((a, b) => a - b);
+        refresh = Math.min(1000 / 30, Math.max(1000 / 360, gaps[Math.floor(SAMPLES / 10)]));
+        gaps.length = 0;
+      }
+      if (stamp - drawn < (every(fps) - 0.5) * refresh) return false;
+      drawn = stamp;
+      return true;
+    },
+  };
+}
+
+export function createQualityScaler({ renderer, pacer, setting = 'auto', onLevel = () => {} }) {
+  const { steps, start } = plan(setting);
+  const desktop = steps === DESKTOP_STEPS;
+  const longest = desktop ? 320 : 80;
+  const weak = desktop ? DESKTOP_WEAK : WEAK;
   let step = start;
   let elapsed = 0;
   let frames = 0;
@@ -27,24 +75,35 @@ export function createQualityScaler({ renderer, onLevel = () => {}, start = gues
   let hold = 0;
   let holdLength = 45;
 
+  const ratioOf = ({ ratio }) => Math.min(globalThis.devicePixelRatio || 1, ratio);
+  const same = (a, b) => a.level === b.level && ratioOf(a) === ratioOf(b) && pacer.rate(a.fps) === pacer.rate(b.fps);
+
+  function neighbour(direction) {
+    let next = step + direction;
+    while (steps[next] && same(steps[next], steps[step])) next += direction;
+    return steps[next] ? next : null;
+  }
+
   function apply(next) {
-    const changed = STEPS[next].level !== STEPS[step].level;
+    const changed = steps[next].level !== steps[step].level;
+    const resized = ratioOf(steps[next]) !== ratioOf(steps[step]);
     step = next;
-    renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, STEPS[step].ratio));
-    if (changed) onLevel(STEPS[step].level);
+    if (resized) renderer.setPixelRatio(ratioOf(steps[step]));
+    if (changed) onLevel(steps[step].level);
     settle = 1.5;
     elapsed = 0;
     frames = 0;
     steady = 0;
   }
 
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, STEPS[step].ratio));
+  renderer.setPixelRatio(ratioOf(steps[step]));
 
-  function judge(rate) {
+  function judge(share) {
+    const lower = neighbour(1);
     if (trial) {
-      const helped = rate > trial.rate * 1.06;
+      const helped = share > trial.share * 1.06;
       const wasted = helped ? 0 : trial.wasted + 1;
-      const from = trial.from;
+      const { from } = trial;
       trial = null;
       if (wasted >= 2) {
         hold = holdLength;
@@ -52,28 +111,32 @@ export function createQualityScaler({ renderer, onLevel = () => {}, start = gues
         apply(from);
         return;
       }
-      if (rate < 50 && step < STEPS.length - 1) {
-        trial = { rate, wasted, from: wasted ? from : step };
-        apply(step + 1);
+      if (share < weak && lower !== null) {
+        trial = { share, wasted, from: wasted ? from : step };
+        apply(lower);
         return;
       }
     }
-    if (rate < 50 && hold <= 0 && step < STEPS.length - 1) {
-      trial = { rate, wasted: 0, from: step };
-      patience = Math.min(80, patience * 2);
-      apply(step + 1);
+    if (share < weak && hold <= 0 && lower !== null) {
+      trial = { share, wasted: 0, from: step };
+      patience = Math.min(longest, patience * 2);
+      apply(lower);
       return;
     }
-    steady = rate > 57 ? steady + 2 : 0;
-    if (steady >= patience && step > 0) apply(step - 1);
+    steady = share > STEADY ? steady + 2 : 0;
+    const higher = neighbour(-1);
+    if (steady >= patience && higher !== null) apply(higher);
   }
 
   return {
     get level() {
-      return STEPS[step].level;
+      return steps[step].level;
     },
     get step() {
       return step;
+    },
+    get fps() {
+      return steps[step].fps;
     },
     tick(dt) {
       if (dt > 0.5 || globalThis.document?.hidden) {
@@ -88,10 +151,10 @@ export function createQualityScaler({ renderer, onLevel = () => {}, start = gues
       elapsed += dt;
       frames++;
       if (elapsed < 2) return;
-      const rate = frames / elapsed;
+      const share = frames / elapsed / Math.min(60, pacer.rate(steps[step].fps));
       elapsed = 0;
       frames = 0;
-      judge(rate);
+      judge(share);
     },
   };
 }
