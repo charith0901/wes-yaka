@@ -221,7 +221,7 @@ const si = {
   'floor.ground': 'පහළ මහල',
   'floor.upper': 'උඩ මහල',
 
-  'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි'
+  'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි|පියල්|නන්දා'
 };
 
 const en = {
@@ -445,7 +445,7 @@ const en = {
   'floor.ground': 'Ground floor',
   'floor.upper': 'Upper floor',
 
-  'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy'
+  'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy|Piyal|Nanda'
 };
 
 export const strings = { si, en };

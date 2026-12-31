@@ -179,7 +179,7 @@ export function createHud(ctx) {
       const bad = status !== 'free';
       return h('div', {
         class: `${bad ? `bad ${status}` : ''} ${player.talking ? 'talk' : ''}`, title: player.name,
-        html: portrait(player.role) + (bad ? icon(status) : '')
+        html: portrait(player.role, player.look) + (bad ? icon(status) : '')
       });
     }));
   }
@@ -207,7 +207,7 @@ export function createHud(ctx) {
         h('div', { class: 'suspects' }, ...vote.players.map((player, index) => h('button', {
           type: 'button', 'aria-pressed': String(vote.mine === player.id), onclick: pick(player.id)
         },
-        h('span', { class: 'pic', html: portrait(player.role) }),
+        h('span', { class: 'pic', html: portrait(player.role, player.look) }),
         bubbles.get(player.id),
         h('span', { class: 'nm' }, h('span', { class: ctx.keys ? '' : 'num' }, ctx.keys ? `${index + 1} ` : ''), player.name),
         h('span', { class: 'marks' }, ...Array.from({ length: player.votes ?? 0 }, () => h('i')))))),
@@ -252,8 +252,8 @@ export function createHud(ctx) {
     }
   }
 
-  function addLine(box, limit, { name, role, id }) {
-    const line = h('div', null, h('span', { class: 'pic', html: portrait(role) }), h('span', null, h('small', null, name), t(`chat.${id}`)));
+  function addLine(box, limit, { name, role, look, id }) {
+    const line = h('div', null, h('span', { class: 'pic', html: portrait(role, look) }), h('span', null, h('small', null, name), t(`chat.${id}`)));
     box.append(line);
     while (box.children.length > limit) box.firstChild.remove();
     setTimeout(() => line.remove(), CHAT_TIME);

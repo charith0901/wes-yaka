@@ -1,5 +1,5 @@
 import { layout } from '../world/layout.js';
-import { CHATS, MASKS, ROLES, RULES, YAKA_TYPES } from './rules.js';
+import { CHATS, MASKS, ROLES, RULES, YAKA_TYPES, roleSeats, withLooks } from './rules.js';
 import { canSee, canSeeBody, floorAt, isFree, move, roomAt, sightBlock, wallsCrossed } from './nav.js';
 
 const GRAVITY = 9.8;
@@ -87,19 +87,30 @@ export class Match {
   }
 
   setupPlayers(list) {
-    const taken = new Set(list.map((p) => p.role).filter((r) => ROLES.includes(r)));
-    const spare = shuffle(ROLES.filter((r) => !taken.has(r)), this.random);
-    const given = new Set();
+    const seats = roleSeats(list.length);
+    const given = Object.fromEntries(ROLES.map((r) => [r, 0]));
+    const kept = list.map(({ role }) => {
+      if (!ROLES.includes(role) || given[role] >= seats) return null;
+      given[role] += 1;
+      return role;
+    });
+    const roles = kept.map((role) => {
+      if (role) return role;
+      const least = Math.min(...Object.values(given));
+      const next = shuffle(ROLES.filter((r) => given[r] === least), this.random)[0];
+      given[next] += 1;
+      return next;
+    });
+    const looks = withLooks(roles.map((role) => ({ role }))).map((p) => p.look);
     const spawns = shuffle(layout.spawns, this.random);
     this.players = list.map((info, i) => {
-      let role = info.role;
-      if (!ROLES.includes(role) || given.has(role)) role = spare.pop();
-      given.add(role);
+      const role = roles[i];
       const s = spawns[i];
       return {
         id: info.id,
         name: String(info.name || '').slice(0, 20),
         role,
+        look: looks[i],
         bot: Boolean(info.isBot),
         x: s.x,
         y: s.y,
@@ -200,7 +211,11 @@ export class Match {
     if (p.stunUntil > this.now) return 0;
     if (this.isYaka(p) && this.yaka.form === 'changing') return 0.8;
     let speed = this.isMonster(p) ? RULES.yakaSpeed[this.yaka.type] : this.phase === 'escape' ? RULES.escapeSpeed : RULES.villagerSpeed;
-    if (this.isMonster(p) && this.roomOf(p) === 'cellar') speed *= RULES.cellarSlow;
+    if (this.isMonster(p)) {
+      const crowd = RULES.crowd[this.players.length];
+      if (crowd) speed *= crowd.speed;
+      if (this.roomOf(p) === 'cellar') speed *= crowd ? crowd.cellarSlow : RULES.cellarSlow;
+    }
     if (p.drumUntil > this.now) speed *= 0.75;
     if (p.boostUntil > this.now && !this.isMonster(p)) speed *= RULES.drum.boost;
     if (p.slowUntil > this.now) speed *= p.slowBy;
@@ -893,6 +908,7 @@ export class Match {
         id: p.id,
         name: p.name,
         role: p.role,
+        look: p.look,
         isYaka: this.isYaka(p),
         yakaType: this.isYaka(p) ? this.yaka.type : null,
         status: this.inCellar(p) ? 'cellar' : this.publicStatus(p),
