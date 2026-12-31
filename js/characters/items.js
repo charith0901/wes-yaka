@@ -38,7 +38,8 @@ export function createMaskCarving(id) {
 }
 
 export function createProp(type) {
-  return wrap(propGeometry(type, propDetail()), `prop-${type}`);
+  const model = modelFor('props')?.items[type];
+  return wrap(model ? model[currentQuality] : propGeometry(type, propDetail()), `prop-${type}`, model && 'props');
 }
 
 const HOLD = {
