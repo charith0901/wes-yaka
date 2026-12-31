@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BONE_INDEX } from './rig.js';
 
-const FILES = { mahasona: new URL('../../models/mahasona.glb', import.meta.url).href };
+const FILES = Object.fromEntries(['mahasona', 'riri', 'mohini'].map((kind) => [kind, new URL(`../../models/${kind}.glb`, import.meta.url).href]));
 const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const DIVISOR = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
