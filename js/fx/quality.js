@@ -9,7 +9,6 @@ const PHONE_STEPS = [
 
 const DESKTOP_STEPS = [
   { level: 'high', ratio: 1.6, fps: 60 },
-  { level: 'high', ratio: 1.6, fps: 40 },
   { level: 'high', ratio: 1.6, fps: 30 },
   { level: 'high', ratio: 1.3, fps: 30 },
   { level: 'medium', ratio: 1.15, fps: 30 },
@@ -30,7 +29,7 @@ function plan(setting) {
   if (FIXED[setting]) return { steps: FIXED[setting], start: 0 };
   const cores = navigator.hardwareConcurrency ?? 4;
   const memory = navigator.deviceMemory ?? 4;
-  if (!isPhone()) return { steps: DESKTOP_STEPS, start: cores >= 4 ? 0 : 4 };
+  if (!isPhone()) return { steps: DESKTOP_STEPS, start: cores >= 4 ? 0 : 3 };
   if (cores >= 8 && memory >= 6) return { steps: PHONE_STEPS, start: 1 };
   return { steps: PHONE_STEPS, start: cores >= 6 && memory >= 4 ? 2 : 4 };
 }
