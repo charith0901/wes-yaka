@@ -38,7 +38,8 @@ function catmull(a, b, c, d, t) {
 }
 
 export class Builder {
-  constructor(detail = 1, boneIndex = null) {
+  constructor(detail = 1, boneIndex = null, dye = null) {
+    this.dye = dye;
     this.detail = detail;
     this.boneIndex = boneIndex;
     this.position = [];
@@ -70,10 +71,17 @@ export class Builder {
     return this;
   }
 
+  paint(color, tile) {
+    if (!this.dye || Array.isArray(color)) return color;
+    const cloth = this.dye.tiles?.[tile];
+    if (cloth && color === 0xffffff) return cloth.color;
+    return this.dye.colors[color] ?? color;
+  }
+
   grid(nu, nv, point, options = {}) {
     const o = { ...this.defaults, ...options };
     const m = this.stack[this.stack.length - 1];
-    const rect = tileRect(o.tile || 'plain');
+    const rect = tileRect(this.dye?.tiles?.[o.tile]?.tile || o.tile || 'plain');
     const range = o.uv || [0, 0, 1, 1];
     const base = this.position.length / 3;
     const p = new THREE.Vector3();
@@ -87,7 +95,7 @@ export class Builder {
         local.push(q);
         p.set(q[0], q[1], q[2]).applyMatrix4(m);
         world.push(p.x, p.y, p.z);
-        const color = linear(typeof o.color === 'function' ? o.color(q[0], q[1], q[2], u, v) : (o.color ?? 0xffffff));
+        const color = linear(this.paint(typeof o.color === 'function' ? o.color(q[0], q[1], q[2], u, v) : (o.color ?? 0xffffff), o.tile));
         this.position.push(p.x, p.y, p.z);
         this.color.push(color[0], color[1], color[2]);
         const tu = mix(range[0], range[2], u);

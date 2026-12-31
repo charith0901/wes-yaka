@@ -90,7 +90,7 @@ const startGame = async (info) => {
   while (!game.view) await new Promise((resolve) => setTimeout(resolve, 50));
   if (mine !== attempt) return;
   const { me } = game.view;
-  ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role });
+  ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role, look: game.names.get(game.me).look });
   audio.say(me.isYaka ? 'revealYaka' : 'revealVillager');
   setTimeout(() => {
     if (mine !== attempt || game.finished) return;

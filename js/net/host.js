@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { ROLES, RULES } from '../core/rules.js';
+import { ROLES, RULES, roleSeats, withLooks } from '../core/rules.js';
 import { makeCode, openPeer, peerIdFor } from './peer.js';
 import { Voice } from './voice.js';
 
@@ -56,12 +56,25 @@ export class HostSession {
   }
 
   addPlayer({ id, name, isHost = false, isBot = false, peerId = null }) {
-    const used = new Set(this.players.map((p) => p.role));
-    const free = ROLES.filter((r) => !used.has(r));
-    const role = free[Math.floor(Math.random() * free.length)];
+    const role = this.spareRole();
     const player = { id, name: this.uniqueName(cleanName(name) || '?'), role, isHost, isBot, peerId };
     this.players.push(player);
     return player;
+  }
+
+  spareRole() {
+    const counts = ROLES.map((r) => this.players.filter((p) => p.role === r).length);
+    const least = Math.min(...counts);
+    const free = ROLES.filter((r, i) => counts[i] === least);
+    return free[Math.floor(Math.random() * free.length)];
+  }
+
+  settleRoles() {
+    const seats = roleSeats(this.players.length);
+    for (const role of ROLES) {
+      const holders = this.players.filter((p) => p.role === role).sort((a, b) => Number(a.isBot) - Number(b.isBot));
+      for (const player of holders.slice(seats)) player.role = this.spareRole();
+    }
   }
 
   uniqueName(name) {
@@ -94,10 +107,11 @@ export class HostSession {
   pickRole(role, id = HOST) {
     if (this.playing || !ROLES.includes(role)) return;
     const player = this.players.find((p) => p.id === id);
-    const holder = this.players.find((p) => p.role === role);
-    if (!player || holder === player) return;
-    if (holder && !holder.isBot) return;
-    if (holder) holder.role = player.role;
+    if (!player || player.role === role) return;
+    const holders = this.players.filter((p) => p.role === role);
+    const bot = holders.find((p) => p.isBot);
+    if (!bot && holders.length >= roleSeats(this.players.length)) return;
+    if (bot) bot.role = player.role;
     player.role = role;
     this.announce();
   }
@@ -107,12 +121,14 @@ export class HostSession {
       code: this.code,
       min: RULES.minPlayers,
       max: RULES.maxPlayers,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, role: p.role, isHost: p.isHost, isBot: p.isBot, isMe: p.id === id })),
+      seats: roleSeats(this.players.length),
+      players: withLooks(this.players).map((p) => ({ id: p.id, name: p.name, role: p.role, look: p.look, isHost: p.isHost, isBot: p.isBot, isMe: p.id === id })),
     };
   }
 
   announce() {
     if (this.closed || this.playing) return;
+    this.settleRoles();
     for (const [id, link] of this.links) this.sendTo(link, { t: 'lobby', me: id, lobby: this.lobbyFor(id), peers: this.peerList(id) });
     this.on.lobby(this.lobbyFor(HOST));
     this.voice?.setPeers(this.peerList(HOST));

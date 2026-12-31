@@ -582,9 +582,9 @@ body {
 .seats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-auto-rows: minmax(48px, 62px);
+  grid-auto-rows: minmax(40px, 56px);
   align-content: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .seat {
@@ -806,7 +806,8 @@ body {
 }
 
 .lineup div {
-  width: clamp(64px, 11vw, 92px);
+  flex: 0 1 clamp(64px, 11vw, 92px);
+  min-width: 0;
 }
 
 .lineup .pic {
@@ -1481,7 +1482,8 @@ body {
 }
 
 .suspects button {
-  width: clamp(84px, 13vw, 116px);
+  flex: 0 1 clamp(84px, 13vw, 116px);
+  min-width: 0;
 }
 
 .vote .small {
@@ -1603,7 +1605,7 @@ body {
   }
 
   .lineup div {
-    width: 128px;
+    flex-basis: 128px;
   }
 }
 
@@ -1634,6 +1636,17 @@ body {
 
   .crew {
     gap: 2px;
+  }
+
+  .crew:has(> div:nth-child(6)) div {
+    width: 22px;
+    height: 22px;
+  }
+
+  .crew:has(> div:nth-child(6)) .ico {
+    inset: 3px;
+    width: 16px;
+    height: 16px;
   }
 }
 

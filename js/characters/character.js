@@ -17,7 +17,8 @@ const ACTION_PROPS = { incense: 'incense', net: 'net', chilli: 'chilli' };
 const NEUTRAL_EDGE = 0xff6a1a;
 
 class Body {
-  constructor(kind, quality) {
+  constructor(kind, quality, look = 0) {
+    this.look = look;
     const role = ROLES[kind];
     const yaka = YAKAS[kind];
     this.kind = kind;
@@ -58,7 +59,7 @@ class Body {
 
   geometry(quality) {
     if (this.model) return this.model.levels[quality];
-    return ROLES[this.kind] ? villagerGeometry(this.kind, DETAIL[quality]) : yakaGeometry(this.kind, DETAIL[quality]);
+    return ROLES[this.kind] ? villagerGeometry(this.kind, DETAIL[quality], this.look) : yakaGeometry(this.kind, DETAIL[quality]);
   }
 
   dispose() {
@@ -68,7 +69,8 @@ class Body {
 }
 
 export class Character {
-  constructor({ role, yakaType, quality = 'medium' } = {}) {
+  constructor({ role, yakaType, look = 0, quality = 'medium' } = {}) {
+    this.look = look;
     this.quality = quality;
     this.group = new THREE.Group();
     this.turn = new THREE.Group();
@@ -99,7 +101,7 @@ export class Character {
   }
 
   addBody(kind) {
-    const body = new Body(kind, this.quality);
+    const body = new Body(kind, this.quality, this.look);
     this.turn.add(body.mesh);
     return body;
   }

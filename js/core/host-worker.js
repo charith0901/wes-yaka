@@ -68,7 +68,7 @@ const start = (players) => {
   last = begunAt;
   owed = 0;
   ticks = 0;
-  self.postMessage({ type: 'started', players: live.match.players.map((p) => ({ id: p.id, name: p.name, role: p.role })) });
+  self.postMessage({ type: 'started', players: live.match.players.map((p) => ({ id: p.id, name: p.name, role: p.role, look: p.look })) });
   publish();
   timer = setInterval(loop, 1000 / 30);
 };

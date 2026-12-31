@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Builder, clamp01, mix, mixColor, smooth } from './builder.js';
 import { createMaterial } from './material.js';
 import { hand } from './anatomy.js';
-import { ROLES } from './villagers.js';
+import { TWINS, skinOf } from './villagers.js';
 import { YAKAS } from './yakas.js';
 import { resolveAction, sampleTrack } from './animator.js';
 import { createHeld, parseCarrying } from './items.js';
@@ -65,14 +65,15 @@ const LOOKS = {
 
 const cache = new Map();
 
-function geometryFor(kind) {
-  if (cache.has(kind)) return cache.get(kind);
+function geometryFor(kind, twin) {
+  const key = `${kind}:${twin}`;
+  if (cache.has(key)) return cache.get(key);
   const look = LOOKS[kind];
-  const skinColor = look.skin ?? ROLES[kind].skin;
+  const skinColor = look.skin ?? skinOf(kind, twin);
   const k = look.scale ?? 1;
   const g = (look.girth ?? 1) * k;
   const tip = look.claw ? mixColor(skinColor, 0x100808, 0.5) : skinColor;
-  const b = new Builder(1, INDEX);
+  const b = new Builder(1, INDEX, twin ? TWINS[kind] : null);
   for (const side of ['L', 'R']) {
     const armBone = `${side}arm`;
     b.loft([[0, 0.62, 0, 0.066 * g, 0.07 * g], [0, 0.36, 0, 0.054 * g, 0.058 * g], [0, 0.22, 0, 0.044 * g, 0.049 * g], [0, 0.1, 0, 0.031 * g, 0.036 * g], [0, 0.03, 0, 0.0235 * g, 0.029 * g], [0, 0.0, 0, 0.0215 * k, 0.029 * k], [0, -0.03, 0.002 * k, 0.012 * k, 0.022 * k]], {
@@ -100,7 +101,7 @@ function geometryFor(kind) {
     look.extras?.(b, armBone, side);
   }
   const result = { geometry: b.geometry(), k };
-  cache.set(kind, result);
+  cache.set(key, result);
   return result;
 }
 
@@ -119,7 +120,8 @@ const ONCE = {
 const RELEASE = { net: 'net', chilli: 'chilli' };
 
 export class Hands {
-  constructor(kind) {
+  constructor(kind, look = 0) {
+    this.look = look;
     this.group = new THREE.Group();
     this.group.name = 'hands';
     this.stage = new THREE.Group();
@@ -153,7 +155,7 @@ export class Hands {
     }
     this.kind = kind;
     this.yaka = !!YAKAS[kind];
-    const { geometry, k } = geometryFor(kind);
+    const { geometry, k } = geometryFor(kind, this.yaka ? 0 : this.look);
     const bones = {};
     const list = LIST.map((name) => {
       const bone = new THREE.Bone();
