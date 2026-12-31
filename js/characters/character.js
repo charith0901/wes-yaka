@@ -25,10 +25,10 @@ class Body {
     this.scale = role ? role.scale : 1;
     this.height = role ? 1.75 : yaka.height;
     const rig = role ? HUMAN : yaka.rig;
-    this.model = role ? undefined : modelFor(kind);
+    this.model = modelFor(kind);
     const geometry = this.geometry(quality);
     const { bones, skeleton } = createSkeleton(rig);
-    this.material = createMaterial(quality, this.model);
+    this.material = createMaterial(quality, this.model, look);
     this.uniforms = this.material.userData.uniforms;
     this.uniforms.uHeight.value = this.height;
     this.uniforms.uEdge.value.set(role ? NEUTRAL_EDGE : yaka.edge);
