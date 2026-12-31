@@ -1,0 +1,10 @@
+{
+  "name": "wes-yaka",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": ".." },
+  "vars": { "ALLOWED_ORIGINS": "https://charith0901.github.io" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }]
+}

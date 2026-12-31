@@ -1,0 +1,6 @@
+server
+.git
+.wrangler
+node_modules
+README.md
+.assetsignore

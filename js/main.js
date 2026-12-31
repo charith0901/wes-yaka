@@ -4,7 +4,9 @@ import { botNames, t } from './lang.js';
 import { Game } from './core/game.js';
 import { HostSession } from './net/host.js';
 import { GuestSession, errorKey } from './net/guest.js';
+import { ServerSession } from './net/server.js';
 import { cleanCode } from './net/peer.js';
+import { config } from './config.js';
 
 const REVEAL_SECONDS = 5;
 const RESULT_SECONDS = 20;
@@ -144,17 +146,26 @@ const callbacks = {
   },
 };
 
-const enter = async (session, join) => {
+const FALLBACK = ['connection', 'wrongCode'];
+
+const enter = async (Direct, options) => {
   const mine = ++attempt;
-  live.session?.close();
-  live.session = session;
+  const kinds = config.gameServer.url ? [ServerSession, Direct] : [Direct];
   ui.showScreen('connecting');
-  try {
-    await session.open();
-  } catch (error) {
-    if (mine !== attempt) return;
-    toMenu(join);
-    ui.message(errorKey(error));
+  for (const Kind of kinds) {
+    live.session?.close();
+    const session = new Kind({ ...options, on: callbacks, botNames });
+    live.session = session;
+    try {
+      await session.open();
+      return;
+    } catch (error) {
+      if (mine !== attempt) return;
+      if (Kind === ServerSession && FALLBACK.includes(error.message)) continue;
+      toMenu(options.code);
+      ui.message(errorKey(error));
+      return;
+    }
   }
 };
 
@@ -174,8 +185,8 @@ const handlers = {
     live.session = session;
     session.fillBots(players || 4);
   },
-  host: ({ name }) => enter(new HostSession({ name, on: callbacks, botNames })),
-  join: ({ code, name }) => enter(new GuestSession({ name, code, on: callbacks }), code),
+  host: ({ name }) => enter(HostSession, { name }),
+  join: ({ code, name }) => enter(GuestSession, { name, code }),
   pickRole: ({ role }) => live.session?.pickRole(role),
   addBot: () => live.session?.addBot?.(),
   removeBot: ({ id }) => live.session?.removeBot?.(id),

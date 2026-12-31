@@ -7,6 +7,10 @@ export const config = {
     silenceSeconds: 20,
     loadingSeconds: 75,
   },
+  gameServer: {
+    url: './',
+    sendMs: 100,
+  },
   peerServer: {
     host: '0.peerjs.com',
     port: 443,

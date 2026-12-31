@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-08d032c5e9';
+const CACHE = 'wes-yaka-079e5ab6c1';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -60,6 +60,7 @@ const FILES = [
   './js/core/match.js',
   './js/core/nav.js',
   './js/core/rules.js',
+  './js/core/runner.js',
   './js/fx/footprints.js',
   './js/fx/glow.js',
   './js/fx/index.js',
@@ -71,9 +72,11 @@ const FILES = [
   './js/fx/sky.js',
   './js/lang.js',
   './js/main.js',
+  './js/net/delta.js',
   './js/net/guest.js',
   './js/net/host.js',
   './js/net/peer.js',
+  './js/net/server.js',
   './js/net/voice.js',
   './js/textures/bake.js',
   './js/textures/carving.js',
