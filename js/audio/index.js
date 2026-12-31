@@ -7,6 +7,10 @@ const MAX_SOUNDS = 22;
 const HEARING = 45;
 const CREAK_MIN = 9;
 const CREAK_RANGE = 16;
+const STALE = 5000;
+const QUEUE = 2;
+const DUCKED = 0.5;
+const TWIN_RATE = 0.92;
 const WARM_FIRST = ['ui_tap', 'ui_confirm', 'footstep_wood', 'transform', 'bell', 'clay_break', 'blackout', 'heartbeat'];
 
 const clamp = (value) => Math.min(1, Math.max(0, value || 0));
@@ -26,6 +30,10 @@ export function createAudio() {
   let playing = 0;
   let creakTimer = null;
   let waiting = [];
+  let queue = [];
+  let speaking = null;
+  let turn = 0;
+  const speakers = new Map();
   const outside = [];
   const roof = [];
 
@@ -179,6 +187,87 @@ export function createAudio() {
     source.start();
   }
 
+  function speak(buffer, output, rate, done) {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.connect(output);
+    source.onended = () => {
+      if (output !== bus.master) output.disconnect();
+      done();
+    };
+    source.start();
+    return source;
+  }
+
+  function duck(on) {
+    bus.effects.gain.setTargetAtTime(on ? DUCKED : 1, context.currentTime, on ? 0.06 : 0.3);
+  }
+
+  function hush() {
+    queue = [];
+    turn += 1;
+    const old = speaking;
+    speaking = null;
+    old?.source?.stop();
+    if (old) duck(false);
+    speakers.forEach((source) => source.stop());
+    speakers.clear();
+  }
+
+  async function nextLine() {
+    if (speaking) return;
+    queue = queue.filter((line) => performance.now() - line.at < STALE);
+    const line = queue.shift();
+    if (!line) return;
+    const mine = { source: null };
+    speaking = mine;
+    const buffer = await lines.get(line.id, line.slot);
+    if (speaking !== mine) return;
+    const done = () => {
+      if (speaking !== mine) return;
+      speaking = null;
+      duck(false);
+      nextLine();
+    };
+    if (!buffer || context.state !== 'running') {
+      done();
+      return;
+    }
+    duck(true);
+    mine.source = speak(buffer, bus.master, 1, done);
+  }
+
+  function announce(id, { urgent = false, slot = id } = {}) {
+    if (!context || context.state !== 'running') return;
+    if (urgent) {
+      queue = [];
+      const old = speaking;
+      speaking = null;
+      old?.source?.stop();
+    }
+    if (queue.some((line) => line.id === id)) return;
+    queue.push({ id, slot, at: performance.now() });
+    if (queue.length > QUEUE) queue.shift();
+    nextLine();
+  }
+
+  async function say(line, voice, { position, speaker = voice, twin = false, polite = false } = {}) {
+    if (!context || context.state !== 'running') return;
+    if (polite && (speaking || speakers.size)) return;
+    if (position && Math.hypot(position.x - listener.x, position.y - listener.y, position.z - listener.z) > HEARING) return;
+    const mine = turn;
+    const buffer = await lines.get(`${line}_${voice}`, line);
+    if (!buffer || mine !== turn) return;
+    speakers.get(speaker)?.stop();
+    const output = position ? pannerAt(position, 5, 1) : context.createGain();
+    output.connect(bus.master);
+    const source = speak(buffer, output, twin ? TWIN_RATE : 1, () => {
+      if (speakers.get(speaker) === source) speakers.delete(speaker);
+    });
+    speakers.set(speaker, source);
+  }
+
   function play(event, position, options = {}) {
     if (!context || context.state !== 'running') return;
     const step = event === 'footstep';
@@ -237,10 +326,9 @@ export function createAudio() {
       volume = clamp(value);
       if (bus) bus.master.gain.setTargetAtTime(volume, context.currentTime, 0.05);
     },
-    say(id, position) {
-      const line = context && lines.get(id);
-      if (line) start(line, position, { gain: 1, far: 5, rolloff: 1 });
-    },
+    announce,
+    say,
+    hush,
     addVoice: (id, stream) => whenReady(() => chat.add(id, stream)),
     setVoicePosition: (id, position) => chat?.move(id, position),
     removeVoice: (id) => whenReady(() => chat.remove(id)),

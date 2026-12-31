@@ -53,4 +53,5 @@ export const RULES = {
   charge: { cooldown: 9, speed: 12.5, distance: 9 },
   phase: { cooldown: 5, seconds: 0.55, reach: 2.4 },
   climbSeconds: 2.2,
+  quote: { first: 14, every: 16, spread: 12, range: 16 },
 };
