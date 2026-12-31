@@ -145,6 +145,11 @@ export function createUI({ root, on }) {
 
   function showScreen(name, data = {}) {
     const same = screen.name === name;
+    if (same && name === 'loading' && screen.node) {
+      screen.data = data;
+      screens.updateLoading(screen.node, data);
+      return;
+    }
     screen = { name, data, node: null };
     if (name === 'title' && data.code) state.code = data.code;
     if (!same) {

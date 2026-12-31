@@ -22,6 +22,10 @@ const si = {
   'menu.players': 'කී දෙනෙක්ද?',
   'menu.connecting': 'සම්බන්ධ වෙනවා…',
   'menu.loading': 'ටිකක් ඉන්න…',
+  'loading.house': 'වලව්ව ලෑස්ති කරනවා…',
+  'loading.models': 'ගම්මුයි යක්කුයි එනවා…',
+  'loading.build': 'තව පොඩ්ඩයි…',
+  'loading.slow': 'ඉන්ටර්නෙට් එක හෙමින්. ටිකක් ඉන්න…',
   'menu.rotate': 'ෆෝන් එක හරවන්න',
   'menu.fullscreen': 'මුළු තිරයටම',
 
@@ -246,6 +250,10 @@ const en = {
   'menu.players': 'How many players?',
   'menu.connecting': 'Connecting…',
   'menu.loading': 'One moment…',
+  'loading.house': 'Getting the walauwa ready…',
+  'loading.models': 'Villagers and yakas are on their way…',
+  'loading.build': 'Almost there…',
+  'loading.slow': 'The internet is slow. Please wait…',
   'menu.rotate': 'Turn your phone sideways',
   'menu.fullscreen': 'Full screen',
 

@@ -556,6 +556,202 @@ body {
   transform-origin: left;
 }
 
+.loading {
+  --done: 0;
+  --yaka: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #060a12;
+}
+
+.loading .art {
+  --art-w: max(100vw, 177.78vh);
+  position: absolute;
+  top: 50%;
+  left: calc((100vw - var(--art-w)) * 0.8);
+  width: var(--art-w);
+  aspect-ratio: 16 / 9;
+  transform: translateY(-50%);
+}
+
+.loading .art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.loading .art .yaka {
+  inset: auto;
+  left: 45%;
+  top: 4%;
+  width: 45%;
+  height: 74%;
+  opacity: var(--yaka);
+  transition: opacity 1.2s ease;
+}
+
+.lampGlow {
+  position: absolute;
+  left: 62%;
+  top: 52%;
+  width: 52%;
+  height: 70%;
+  background: radial-gradient(closest-side, rgba(255, 150, 50, 0.3), rgba(255, 120, 30, 0.1) 45%, transparent);
+  animation: lampBreath 2.6s ease-in-out infinite;
+}
+
+@keyframes lampBreath {
+  0%, 100% { opacity: 1; }
+  22% { opacity: 0.62; }
+  38% { opacity: 0.92; }
+  55% { opacity: 0.5; }
+  74% { opacity: 0.85; }
+}
+
+.loadRain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.45;
+  -webkit-mask-image: linear-gradient(90deg, #000 18%, transparent 34%);
+  mask-image: linear-gradient(90deg, #000 18%, transparent 34%);
+}
+
+.loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(0deg, rgba(5, 7, 12, 0.95) 0, rgba(5, 7, 12, 0.78) min(100px, 24%), transparent min(200px, 44%)),
+    linear-gradient(90deg, rgba(5, 9, 18, 0.55) 0, rgba(5, 9, 18, 0.35) 22%, transparent 38%);
+  pointer-events: none;
+}
+
+@media (min-height: 500px) {
+  .loading::after {
+    -webkit-mask-image: linear-gradient(90deg, #000 60%, rgba(0, 0, 0, 0.35) 78%);
+    mask-image: linear-gradient(90deg, #000 60%, rgba(0, 0, 0, 0.35) 78%);
+  }
+}
+
+.loadName {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--safe-l) + 1.5vw);
+  top: calc(var(--safe-t) + 5vh);
+}
+
+.loadName .logo {
+  font-size: clamp(56px, min(23vh, 12vw), 190px);
+  line-height: 1.04;
+  text-shadow: 0 4px 0 #7b1a10, 0 6px 30px rgba(0, 0, 0, 0.75);
+}
+
+.loadName .logo span {
+  display: block;
+}
+
+.loadName .tagline {
+  margin: 1.5vh 0 0;
+  font-size: clamp(14px, min(4.4vh, 2.3vw), 29px);
+  text-shadow: 0 1px 8px #000, 0 0 2px #000;
+}
+
+.loadFoot {
+  position: absolute;
+  text-shadow: 0 1px 4px #000;
+  z-index: 2;
+  left: calc(var(--safe-l) + 1.5vw);
+  right: calc(var(--safe-r) + 1.5vw);
+  bottom: calc(var(--safe-b) + 2vh);
+}
+
+.loadTip {
+  display: -webkit-box;
+  max-width: min(100%, 60em);
+  margin: 0;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: clamp(13px, 2.1vh, 19px);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.loadTip b {
+  color: var(--paper);
+}
+
+.loadLine {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: clamp(14px, 2.2vh, 20px);
+  line-height: 1.4;
+}
+
+.loadSize {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.loadPercent {
+  margin-left: auto;
+  color: var(--ochre);
+  font-variant-numeric: tabular-nums;
+}
+
+.slow .loadStage {
+  color: var(--ochre);
+}
+
+.wick {
+  position: relative;
+  margin-top: 26px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 243, 220, 0.2);
+}
+
+.wick i {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--lacquer), var(--ochre));
+  transform: scaleX(var(--done));
+  transform-origin: left;
+  transition: transform 0.5s ease-out;
+}
+
+.wickHead {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--done) * 100%));
+  transition: transform 0.5s ease-out;
+}
+
+.flame {
+  position: absolute;
+  left: -9px;
+  bottom: 0;
+  width: 18px;
+  height: 28px;
+  border-radius: 50% 50% 50% 50% / 72% 72% 28% 28%;
+  background: radial-gradient(ellipse at 50% 78%, #fff6d0 0 18%, #ffc23a 42%, #f0641e 74%, rgba(240, 80, 20, 0) 100%);
+  box-shadow: 0 0 22px 6px rgba(255, 150, 40, 0.5);
+  transform-origin: 50% 100%;
+  animation: wickFlame 0.9s ease-in-out infinite;
+}
+
+@keyframes wickFlame {
+  0%, 100% { transform: scale(1, 1) rotate(-2deg); }
+  30% { transform: scale(0.88, 1.14) rotate(3deg); }
+  60% { transform: scale(1.06, 0.92) rotate(-3deg); }
+}
+
 .lobby {
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.15fr) minmax(0, 1fr);
