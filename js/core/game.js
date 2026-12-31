@@ -6,6 +6,7 @@ import { Actors } from './actors.js';
 import { Input } from './input.js';
 import {
   configureRenderer,
+  createFramePacer,
   createFx,
   createHands,
   createMask,
@@ -20,6 +21,7 @@ const EYE = 1.55;
 const YAKA_EYE = 1.78;
 const FLY_EYE = 1.6;
 const SEND_EVERY = 1 / 20;
+const REFRESH_EVERY = 1 / 20;
 const VIEW_DELAY = 0.14;
 const ITEM_RANGE = 20;
 const ALERT = new Set(['mask_place', 'cellar_open', 'bell', 'blackout', 'firefly', 'vote_lock']);
@@ -38,8 +40,7 @@ const BURSTS = {
   drum_ability: 'drum',
 };
 const SOUNDS = { net_land: 'net', chilli_land: 'chilli' };
-const FIXED = { low: { start: 4 }, high: { start: 0 } };
-const LEVELS = ['low', 'medium', 'high'];
+const MENU_FPS = 30;
 const roomInfo = Object.fromEntries(layout.rooms.map((r) => [r.id, r]));
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
@@ -47,7 +48,7 @@ let shared = null;
 
 const sharedRenderer = (canvas) => {
   if (!shared) {
-    shared = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
+    shared = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
     configureRenderer(shared);
   }
   return shared;
@@ -72,6 +73,7 @@ export class Game {
     this.doors = Object.fromEntries(layout.doors.map((d) => [d.id, { open: d.open, broken: false }]));
     this.clock = null;
     this.sendIn = 0;
+    this.refreshIn = 0;
     this.time = 0;
     this.eye = EYE;
     this.bob = 0;
@@ -99,10 +101,9 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.05, 120);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    const forced = this.ui.settings.quality;
-    this.scaler = createQualityScaler({ renderer: this.renderer, onLevel: (level) => this.setQuality(level), ...FIXED[forced] });
-    this.adaptive = !FIXED[forced];
-    this.quality = this.levelName();
+    this.pacer = createFramePacer();
+    this.createScaler();
+    this.quality = this.scaler.level;
     this.world = createWorld({ scene: this.scene, layout, quality: this.quality });
     this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality, onThunder: (delay) => this.thunder(delay) });
     progress(0.8);
@@ -146,9 +147,19 @@ export class Game {
     requestAnimationFrame(this.frame);
   }
 
-  levelName() {
-    const { level } = this.scaler;
-    return typeof level === 'number' ? LEVELS[Math.max(0, Math.min(2, level))] : level;
+  createScaler() {
+    this.scaler = createQualityScaler({
+      renderer: this.renderer,
+      pacer: this.pacer,
+      setting: this.ui.settings.quality,
+      onLevel: (level) => this.setQuality(level),
+    });
+  }
+
+  chooseQuality() {
+    if (!this.loaded || this.disposed) return;
+    this.createScaler();
+    this.setQuality(this.scaler.level);
   }
 
   setQuality(level) {
@@ -291,6 +302,11 @@ export class Game {
       const model = this.model(item.kind, item.type);
       model.position.set(item.x, item.y + model.userData.lift - 0.04, item.z);
       model.rotation.y = (item.id * 2.4) % 6.28;
+      model.updateMatrixWorld(true);
+      model.traverse((part) => {
+        part.matrixAutoUpdate = false;
+        part.matrixWorldAutoUpdate = false;
+      });
       this.loose.add(model);
       this.items.set(item.id, { ...item, model });
     }
@@ -442,6 +458,8 @@ export class Game {
   frame(stamp) {
     if (this.disposed) return;
     requestAnimationFrame(this.frame);
+    const blocked = this.ui.isBlocking();
+    if (!this.pacer.due(stamp, blocked ? Math.min(MENU_FPS, this.scaler.fps) : this.scaler.fps)) return;
     const real = (stamp - this.last) / 1000;
     this.last = stamp;
     if (real <= 0 || !this.view) return;
@@ -469,10 +487,14 @@ export class Game {
     const { me } = this.view;
     this.hands.update(dt, { speed: this.speed, action: me.action, carrying: me.items[me.slot] ? [me.items[me.slot].id] : [] });
     this.updateScene(dt);
-    this.updateSound(dt);
-    this.updateHud();
+    this.refreshIn -= dt;
+    if (this.refreshIn <= 0) {
+      this.refreshIn = Math.max(0, this.refreshIn + REFRESH_EVERY);
+      this.updateSound(REFRESH_EVERY);
+      this.updateHud();
+    }
     this.renderer.render(this.scene, this.camera);
-    if (this.adaptive) this.scaler.tick(real);
+    if (!blocked) this.scaler.tick(real);
   }
 
   updateLoose() {
@@ -522,7 +544,7 @@ export class Game {
     if (view.phase === 'escape' && count <= 10 && count > 0 && count !== this.lastCount) audio.play('countdown');
     this.lastCount = count;
     for (const id of this.voices || []) {
-      const at = this.actors.isFirefly(id) ? null : this.actors.positionOf(id);
+      const at = this.finished ? this.position : this.actors.isFirefly(id) ? null : this.actors.positionOf(id);
       audio.setVoicePosition(id, at || { x: this.position.x, y: this.position.y + 200, z: this.position.z });
     }
   }

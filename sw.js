@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-c8892a46f6';
+const CACHE = 'wes-yaka-fd9ca78246';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -13,6 +13,14 @@ const FILES = [
   './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './images/guide/escape.webp',
+  './images/guide/find.webp',
+  './images/guide/free.webp',
+  './images/guide/lamp.webp',
+  './images/guide/look.webp',
+  './images/guide/move.webp',
+  './images/guide/place.webp',
+  './images/guide/throw.webp',
   './index.html',
   './js/audio/bank.js',
   './js/audio/drums.js',
@@ -74,6 +82,7 @@ const FILES = [
   './js/textures/noise.js',
   './js/textures/surfaces.js',
   './js/ui/backdrop.js',
+  './js/ui/controls.js',
   './js/ui/dom.js',
   './js/ui/faces.js',
   './js/ui/hud.js',

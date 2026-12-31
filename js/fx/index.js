@@ -7,7 +7,7 @@ import { createParticles } from './particles.js';
 import { buildRoofMap, createRain } from './rain.js';
 import { createSky } from './sky.js';
 
-export { createQualityScaler, guessStep } from './quality.js';
+export { createFramePacer, createQualityScaler } from './quality.js';
 export { adoptLit, configureRenderer, lit };
 
 export function createFx({ scene, camera, world, quality = 'high', onThunder = () => {} }) {

@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { maskFace, portrait, splitFace } from './faces.js';
 import { backdrop } from './backdrop.js';
+import { controlArt } from './controls.js';
 
 export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
 const YAKA_MASK = { mahasona: 'maru', riri: 'gini', mohini: 'ratnakuta' };
@@ -111,14 +112,21 @@ export function settingsPanel(ctx, close) {
 }
 
 export function helpPanel(ctx, close) {
-  const tips = [
-    ['change', 'help.find'], ['place', 'help.place'], ['lamp', 'help.lamp'],
-    ['throw', 'help.throw'], ['free', 'help.free'], ['cellar', 'help.escape'],
-    ['run', ctx.touch ? 'help.move' : 'help.moveKeys'], ['eye', ctx.touch ? 'help.look' : 'help.lookMouse']
+  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const guide = [
+    ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'],
+    ['throw', 'throw', 'help.throw'], ['free', 'free', 'help.free'], ['escape', 'cellar', 'help.escape'],
+    ['move', 'run', ctx.touch ? 'help.move' : 'help.moveKeys', ctx.touch ? 'thumbMove' : 'keysMove'],
+    ['look', 'eye', ctx.touch ? 'help.look' : 'help.lookMouse', ctx.touch ? 'thumbLook' : 'mouseLook']
   ];
   const panel = sheet(t('menu.help'), close,
-    h('div', { class: 'helpGrid' }, ...tips.map(([name, key]) => h('div', { html: icon(name) }, h('span', null, t(key))))));
-  panel.firstChild.classList.add('wide');
+    h('div', { class: 'guide' }, ...guide.map(([picture, glyph, key, control]) => h('section', null,
+      h('div', { class: 'guidePic' },
+        h('img', { src: `images/guide/${picture}.webp`, alt: '', width: 720, height: 405, decoding: 'async', draggable: false }),
+        control ? pic(controlArt(control), 'guideArt') : null),
+      h('h3', { html: icon(glyph) }, h('span', null, t(key))),
+      h('p', null, t(`${key}More`, { use }))))));
+  panel.firstChild.classList.add('guideCard');
   return panel;
 }
 
@@ -200,7 +208,7 @@ export function revealScreen(ctx, { isYaka, yakaType, role }) {
       h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
 }
 
-export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
+export function resultScreen(ctx, { winner, reason, players = [], online }) {
   const yakaWon = winner === 'yaka';
   const yaka = players.find((player) => player.isYaka);
   const count = players.filter((player) => !player.isYaka && player.status === 'cellar').length;
@@ -215,8 +223,8 @@ export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
         player.isYaka && player.yakaType ? h('span', null, t(`yaka.${player.yakaType}`)) : null);
     })),
     h('div', { class: 'actions', 'aria-label': yaka ? t('result.yakaWas', { name: yaka.name }) : undefined },
-      button('back', t('result.menu'), () => ctx.emit('menu')),
-      isHost === false ? h('span', { class: 'label', style: 'align-self:center' }, t('lobby.waitHost')) : button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
+      button('back', t(online ? 'result.leave' : 'result.menu'), () => ctx.emit('menu')),
+      button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
 }
 
 export function messagePanel(ctx, key, params, close) {
