@@ -7,6 +7,7 @@ import { GuestSession, errorKey } from './net/guest.js';
 import { cleanCode } from './net/peer.js';
 
 const REVEAL_SECONDS = 5;
+const RESULT_SECONDS = 20;
 const canvas = document.getElementById('view');
 const audio = createAudio();
 
@@ -34,6 +35,9 @@ const endGame = () => {
   live.game?.dispose();
   live.game = null;
   audio.setIntensity(0);
+  audio.setListener({ x: 0, y: 0, z: 0 }, 0);
+  voices.forEach((id) => audio.setVoicePosition(id, { x: 0, y: 0, z: 0 }));
+  live.session?.voice?.setMuted(false);
 };
 
 const toMenu = (code) => {
@@ -51,6 +55,13 @@ const showLobby = () => {
   if (!lobby) return;
   const { session } = live;
   ui.showScreen('lobby', { ...lobby, code: lobby.code || undefined, link: lobby.code ? linkFor(lobby.code) : undefined, isHost: session.isHost });
+};
+
+const returnToRoom = () => {
+  if (!live.session || !lobby) return;
+  attempt += 1;
+  endGame();
+  showLobby();
 };
 
 const startGame = async (info) => {
@@ -79,7 +90,7 @@ const startGame = async (info) => {
   while (!game.view) await new Promise((resolve) => setTimeout(resolve, 50));
   if (mine !== attempt) return;
   const { me } = game.view;
-  ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role });
+  ui.showScreen('reveal', { isYaka: me.isYaka, yakaType: me.yakaType, role: game.role, look: game.names.get(game.me).look });
   audio.say(me.isYaka ? 'revealYaka' : 'revealVillager');
   setTimeout(() => {
     if (mine !== attempt || game.finished) return;
@@ -94,17 +105,20 @@ const finish = (game, info, result) => {
   const won = (yaka.id === info.me) === (result.winner === 'yaka');
   audio.play(won ? 'win' : 'lose');
   audio.say(result.winner === 'yaka' ? 'yakaWins' : 'villagersWin');
+  live.session.voice?.setMuted(false);
   setTimeout(() => {
     if (mine !== attempt) return;
-    lastResult = { ...result, players: result.players.map((p) => ({ ...p, isMe: p.id === info.me })), isHost: live.session.isHost };
+    lastResult = { ...result, players: result.players.map((p) => ({ ...p, isMe: p.id === info.me })), online: Boolean(live.session.code) };
     ui.showScreen('result', lastResult);
+    if (lastResult.online) setTimeout(() => mine === attempt && returnToRoom(), RESULT_SECONDS * 1000);
   }, 900);
 };
 
 const callbacks = {
   lobby(data) {
     lobby = data;
-    if (live.game?.finished && !live.session.isHost) return;
+    if (live.game?.finished) return;
+    if (live.game) attempt += 1;
     endGame();
     showLobby();
   },
@@ -168,11 +182,7 @@ const handlers = {
   start() {
     if (live.session && !live.session.start()) ui.toast('toast.needPlayers');
   },
-  again() {
-    endGame();
-    if (live.session?.isHost) live.session.backToLobby();
-    else if (live.session?.playing === false || lobby) showLobby();
-  },
+  again: returnToRoom,
   menu: () => toMenu(),
   leave: () => toMenu(),
   action({ id, down }) {
@@ -186,6 +196,7 @@ const handlers = {
   voice: () => toggleVoice(),
   setting({ key, value }) {
     if (key === 'volume') audio.setVolume(value);
+    else if (key === 'quality') live.game?.chooseQuality();
   },
   tap({ kind }) {
     audio.unlock();

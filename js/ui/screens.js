@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { maskFace, portrait, splitFace } from './faces.js';
 import { backdrop } from './backdrop.js';
+import { controlArt } from './controls.js';
 
 export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
 const YAKA_MASK = { mahasona: 'maru', riri: 'gini', mohini: 'ratnakuta' };
@@ -81,7 +82,7 @@ export function joinPanel(ctx, close) {
 
 export function soloPanel(ctx, close) {
   return sheet(t('menu.players'), close,
-    h('div', { class: 'seg' }, ...[4, 5, 6].map((count) =>
+    h('div', { class: 'seg' }, ...[4, 5, 6, 7, 8].map((count) =>
       h('button', {
         class: 'btn', type: 'button', style: 'font-size:26px',
         onclick: () => ctx.emit('solo', { name: ctx.playerName(), players: count })
@@ -111,14 +112,21 @@ export function settingsPanel(ctx, close) {
 }
 
 export function helpPanel(ctx, close) {
-  const tips = [
-    ['change', 'help.find'], ['place', 'help.place'], ['lamp', 'help.lamp'],
-    ['throw', 'help.throw'], ['free', 'help.free'], ['cellar', 'help.escape'],
-    ['run', ctx.touch ? 'help.move' : 'help.moveKeys'], ['eye', ctx.touch ? 'help.look' : 'help.lookMouse']
+  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const guide = [
+    ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'],
+    ['throw', 'throw', 'help.throw'], ['free', 'free', 'help.free'], ['escape', 'cellar', 'help.escape'],
+    ['move', 'run', ctx.touch ? 'help.move' : 'help.moveKeys', ctx.touch ? 'thumbMove' : 'keysMove'],
+    ['look', 'eye', ctx.touch ? 'help.look' : 'help.lookMouse', ctx.touch ? 'thumbLook' : 'mouseLook']
   ];
   const panel = sheet(t('menu.help'), close,
-    h('div', { class: 'helpGrid' }, ...tips.map(([name, key]) => h('div', { html: icon(name) }, h('span', null, t(key))))));
-  panel.firstChild.classList.add('wide');
+    h('div', { class: 'guide' }, ...guide.map(([picture, glyph, key, control]) => h('section', null,
+      h('div', { class: 'guidePic' },
+        h('img', { src: `images/guide/${picture}.webp`, alt: '', width: 720, height: 405, decoding: 'async', draggable: false }),
+        control ? pic(controlArt(control), 'guideArt') : null),
+      h('h3', { html: icon(glyph) }, h('span', null, t(key))),
+      h('p', null, t(`${key}More`, { use }))))));
+  panel.firstChild.classList.add('guideCard');
   return panel;
 }
 
@@ -141,7 +149,7 @@ export function loadingScreen(ctx, data) {
 function seat(ctx, player, canRemove) {
   const tag = player.isMe ? t('lobby.you') : '';
   return h('div', { class: `seat ${player.isMe ? 'me' : ''}` },
-    pic(portrait(player.role)),
+    pic(portrait(player.role, player.look)),
     h('span', { class: 'who' },
       h('b', null, player.name),
       h('small', null, [t(`role.${player.role}`), tag].filter(Boolean).join(' · '))),
@@ -151,9 +159,10 @@ function seat(ctx, player, canRemove) {
 }
 
 export function lobbyScreen(ctx, data) {
-  const { players = [], isHost, min = 4, max = 6, code, link } = data;
+  const { players = [], isHost, min = 4, max = 8, seats: roleSeats = 1, code, link } = data;
   const me = players.find((player) => player.isMe);
-  const taken = new Set(players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role));
+  const people = players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role);
+  const taken = new Set(ROLES.filter((id) => people.filter((other) => other === id).length >= roleSeats));
   const ready = players.length >= min;
   const seats = players.map((player) => seat(ctx, player, isHost && player.isBot));
   for (let index = players.length; index < max; index += 1) {
@@ -188,19 +197,19 @@ export function lobbyReady(node, data) {
   if (start) start.disabled = (data.players?.length ?? 0) < (data.min ?? 4);
 }
 
-export function revealScreen(ctx, { isYaka, yakaType, role }) {
+export function revealScreen(ctx, { isYaka, yakaType, role, look }) {
   const kind = isYaka ? yakaType : role;
   const label = isYaka ? `yaka.${kind}` : `role.${kind}`;
   const skill = isYaka ? `yakaAbility.${kind}` : `ability.${kind}`;
   return h('div', { class: `screen reveal ${isYaka ? 'isYaka' : ''}` },
-    h('div', { class: 'art', html: isYaka ? maskFace(YAKA_MASK[yakaType]) : portrait(role) }),
+    h('div', { class: 'art', html: isYaka ? maskFace(YAKA_MASK[yakaType]) : portrait(role, look) }),
     h('div', null,
       h('h1', null, t(isYaka ? 'reveal.yaka' : 'reveal.villager')),
       h('p', null, t(isYaka ? 'reveal.yakaGoal' : 'reveal.villagerGoal')),
       h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
 }
 
-export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
+export function resultScreen(ctx, { winner, reason, players = [], online }) {
   const yakaWon = winner === 'yaka';
   const yaka = players.find((player) => player.isYaka);
   const count = players.filter((player) => !player.isYaka && player.status === 'cellar').length;
@@ -210,13 +219,13 @@ export function resultScreen(ctx, { winner, reason, players = [], isHost }) {
     h('div', { class: 'lineup' }, ...players.map((player) => {
       const out = !player.isYaka && player.status !== 'cellar';
       return h('div', { class: player.isYaka ? 'yaka' : out ? 'out' : '' },
-        pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role)),
+        pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role, player.look)),
         h('span', null, player.name),
         player.isYaka && player.yakaType ? h('span', null, t(`yaka.${player.yakaType}`)) : null);
     })),
     h('div', { class: 'actions', 'aria-label': yaka ? t('result.yakaWas', { name: yaka.name }) : undefined },
-      button('back', t('result.menu'), () => ctx.emit('menu')),
-      isHost === false ? h('span', { class: 'label', style: 'align-self:center' }, t('lobby.waitHost')) : button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
+      button('back', t(online ? 'result.leave' : 'result.menu'), () => ctx.emit('menu')),
+      button('change', t('result.again'), () => ctx.emit('again'), 'primary')));
 }
 
 export function messagePanel(ctx, key, params, close) {

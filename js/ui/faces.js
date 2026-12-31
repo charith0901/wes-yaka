@@ -84,8 +84,25 @@ const people = {
   }
 };
 
-export function portrait(role, className = '') {
+const twins = {
+  adura: { bg: '#1f3f78', cloth: '#b9cdea', skin: '#6f4329', swap: { '#efe6d2': '#b9cdea', '#d9d2c4': '#241b17', '#a3271b': '#2456a6' } },
+  madinna: { bg: '#6b4a1a', cloth: '#a8562a', skin: '#99643f', swap: { '#c8321f': '#f0c040' } },
+  drummer: { bg: '#184a3a', cloth: '#1d6b4a', skin: '#6d4129', swap: { '#fff6e0': '#e8c25a', '#c8321f': '#1d6b4a' } },
+  fisher: { bg: '#5a2f1c', cloth: '#a8452c', skin: '#935c3a', swap: { '#d9b36a': '#a87a52', '#efe6d2': '#8fc4d8' } },
+  tuk: { bg: '#174f58', cloth: '#2c7f8c', skin: '#74472c', swap: { '#1f7a4d': '#a82c24', '#c8321f': '#e9e4d6' } },
+  achchi: { bg: '#1f4f42', cloth: '#c8606a', skin: '#7a4c30', swap: { '#cfc9c4': '#6a625e', '#e6e1dc': '#857b76', '#c8321f': '#3f8f7a' } }
+};
+
+const dressed = (role, look) => {
   const who = people[role];
+  const twin = look && twins[role];
+  if (!who || !twin) return who;
+  const dye = (art) => art.replace(/#[0-9a-f]{6}/g, (color) => twin.swap[color] ?? color);
+  return { ...who, ...twin, back: dye(who.back), front: dye(who.front) };
+};
+
+export function portrait(role, look = 0, className = '') {
+  const who = dressed(role, look);
   if (!who) {
     return `<svg class="face ${className}" viewBox="0 0 100 100" aria-hidden="true"><path fill="#32262c" d="M0 0h100v100H0z"/><circle cx="50" cy="40" r="17" fill="#5b4a50"/><path d="M18 100c0-46 64-46 64 0z" fill="#5b4a50"/></svg>`;
   }

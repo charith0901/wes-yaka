@@ -72,7 +72,7 @@ export class Actors {
     this.scene = scene;
     this.fx = fx;
     this.quality = quality;
-    this.roles = new Map(roster.map((p) => [p.id, p.role]));
+    this.people = new Map(roster.map((p) => [p.id, p]));
     this.list = new Map();
   }
 
@@ -80,7 +80,7 @@ export class Actors {
     const seen = new Set();
     for (const e of view.entities) {
       seen.add(e.id);
-      this.ensure(e.id, { role: this.roles.get(e.id), quality: this.quality }).push(now, e);
+      this.ensure(e.id, { role: this.people.get(e.id).role, look: this.people.get(e.id).look, quality: this.quality }).push(now, e);
     }
     if (view.yaka) {
       seen.add('yaka');
