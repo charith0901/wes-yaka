@@ -68,7 +68,51 @@ const steps = {
 
 const cry = (seconds, from, to, seed) => growl(seconds, seed, (time) => to + (from - to) * Math.exp(-time / (seconds * 0.4)), [[430, 1], [820, 0.8], [2300, 0.35]], 21);
 
+const hoot = (seconds, pitch, seed) => {
+  const curve = swell(seconds, 0.3, 0.8);
+  const glide = (time) => pitch * (0.93 + 0.07 * Math.sin(Math.min(1, time / seconds) * Math.PI));
+  return layer(seconds, [shape(tone(seconds, glide), curve), 0, 1], [shape(tone(seconds, (time) => glide(time) * 2), curve), 0, 0.12],
+    [burst(seconds, seed, 'band', pitch * 1.1, 3, curve), 0, 0.3]);
+};
+
+const OWLS = [
+  [340, [[0, 0.32], [0.62, 0.2], [0.9, 0.2], [1.25, 0.75]]],
+  [270, [[0, 0.5], [0.85, 0.85]]],
+  [410, [[0, 0.24], [1.1, 0.24], [2.2, 0.24]]]
+];
+
+function owl(seed) {
+  const [pitch, calls] = OWLS[seed % OWLS.length];
+  return layer(2.7, ...calls.map(([at, seconds], index) => [hoot(seconds, pitch, seed + index), at, 0.8 + 0.2 * (index === calls.length - 1)]));
+}
+
+function crickets(seed) {
+  const rand = random(seed);
+  const seconds = 4;
+  const out = blank(seconds);
+  for (let insect = 0; insect < 3; insect += 1) {
+    const pitch = 3700 + rand() * 1300;
+    const pulses = 3 + Math.floor(rand() * 3);
+    const gap = 0.42 + rand() * 0.3;
+    const pulse = shape(tone(0.024, pitch), swell(0.024, 0.35, 1));
+    const loud = insect ? 0.3 + rand() * 0.25 : 1;
+    for (let at = rand() * gap; at < seconds - 0.3; at += gap * (0.95 + rand() * 0.1)) {
+      for (let index = 0; index < pulses; index += 1) add(out, pulse, at + index * 0.034, loud * (0.6 + 0.4 * (index / pulses)));
+    }
+  }
+  return shape(out, (time) => Math.min(1, time / 0.7, (seconds - time) / 0.9));
+}
+
+function glimmer(seed) {
+  const rand = random(seed);
+  const notes = Array.from({ length: 3 }, (unused, index) => [modes(1.1, 2093 * [1, 1.122, 1.335, 1.498][Math.floor(rand() * 4)], [[1, 1, 0.2], [2.01, 0.12, 0.08]]), 0.05 + index * 0.26 + rand() * 0.1, 0.5 + rand() * 0.5]);
+  return shape(layer(2, ...notes), (time) => Math.min(1, time / 0.04));
+}
+
 const recipes = {
+  night_owl: { gain: 0.34, far: 9, variants: 3, make: owl },
+  night_cricket: { gain: 0.18, far: 7, variants: 4, make: crickets },
+  night_firefly: { gain: 0.09, far: 5, variants: 3, make: glimmer },
   creak: { gain: 0.35, variants: 3, make: (seed) => creak(0.9 + (seed % 3) * 0.25, seed, 24, 95, [[430 + (seed % 3) * 60, 1], [910, 0.7], [1740, 0.4]]) },
   door_open: { gain: 0.6, make: (seed) => layer(1.15, [knock(310, 0.03), 0, 0.7], [knock(180, 0.05), 0.07, 0.8], [creak(0.95, seed, 30, 130, [[480, 1], [1050, 0.8], [1900, 0.4]]), 0.12, 0.9]) },
   door_close: { gain: 0.65, make: (seed) => layer(0.9, [creak(0.36, seed, 60, 120, [[520, 1], [1100, 0.6]]), 0, 0.5], [thud(84, 0.09), 0.36, 1], [knock(210, 0.05), 0.365, 0.6], [knock(420, 0.02), 0.47, 0.4]) },
