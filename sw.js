@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-4e93af96fc';
+const CACHE = 'wes-yaka-35001cd4bd';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -101,17 +101,6 @@ const FILES = [
   './js/world/structure.js',
   './js/world/yard.js',
   './manifest.webmanifest',
-  './models/achchi.glb',
-  './models/adura.glb',
-  './models/drummer.glb',
-  './models/fisher.glb',
-  './models/madinna.glb',
-  './models/tuk.glb',
-  './models/mahasona.glb',
-  './models/masks.glb',
-  './models/mohini.glb',
-  './models/props.glb',
-  './models/riri.glb',
   './vendor/peerjs.min.js',
   './vendor/three.core.js',
   './vendor/three.module.js',
@@ -167,5 +156,6 @@ const answer = async (request) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  if (new URL(request.url).pathname.endsWith('.glb')) return;
   event.respondWith(answer(request));
 });
