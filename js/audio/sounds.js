@@ -62,7 +62,7 @@ const steps = {
     [burst(0.18, seed + 3, 'band', 2100, 1.2, decay(0.03, 0.03)), 0.06, 0.5]),
   water: (seed) => layer(0.42,
     [burst(0.4, seed, 'band', (time) => 700 + 1500 * Math.exp(-time / 0.07), 1.2, decay(0.008, 0.08)), 0, 1],
-    [modes(0.2, 420 + (seed % 5) * 60, [[1, 1, 0.03, -0.4]]), 0.05, 0.35], [modes(0.2, 640 + (seed % 5) * 50, [[1, 1, 0.02, -0.5]]), 0.12, 0.25],
+    [modes(0.2, 420 + (seed % 5) * 60, [[1, 1, 0.03, -0.4]]), 0.05, 0.05], [modes(0.2, 640 + (seed % 5) * 50, [[1, 1, 0.02, -0.5]]), 0.12, 0.04],
     [thud(80, 0.03), 0, 0.5])
 };
 
@@ -122,7 +122,7 @@ const recipes = {
 };
 
 Object.entries(steps).forEach(([surface, make]) => {
-  recipes[`footstep_${surface}`] = { gain: 0.6, variants: 5, make };
+  recipes[`footstep_${surface}`] = { gain: surface === 'water' ? 0.4 : 0.6, variants: 5, make };
 });
 
 export const soundNames = Object.keys(recipes);

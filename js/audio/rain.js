@@ -2,7 +2,7 @@ import { add, filter, loopable, modes, noise, random, shape } from './synth.js';
 
 const SECONDS = 6;
 const OVERLAP = 0.7;
-const DROPS = 0.3;
+const DROPS = 0.05;
 
 function level(data, target) {
   let sum = 0;
@@ -32,5 +32,5 @@ export function renderRoof(channel) {
   for (let index = 0; index < 420; index += 1) {
     add(out, modes(0.07, 260 + rand() * 520, [[1, 1, 0.007 + rand() * 0.01], [2.4, 0.4, 0.004]]), rand() * (total - 0.08), (0.2 + rand() ** 3 * 1.1) * DROPS);
   }
-  return level(loopable(out, OVERLAP), 0.06);
+  return level(loopable(out, OVERLAP), 0.056);
 }
