@@ -124,6 +124,7 @@ export class Game {
           this.ui.toggleWheel();
           this.input.unlock();
         },
+        map: () => this.ui.toggleMap(),
         voice: () => this.toggleVoice?.(),
         pause: () => this.pause(),
         unlocked: () => {
@@ -556,6 +557,7 @@ export class Game {
       escape: view.phase === 'escape',
       masks: view.masks,
       prompt: me.prompt,
+      at: { x: this.position.x, z: this.position.z, yaw: this.input.yaw, room: this.room },
       danger: me.danger,
       players: view.roster.map((r) => {
         const p = this.names.get(r.id);

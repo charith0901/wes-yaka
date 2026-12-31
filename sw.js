@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-8093eb3fad';
+const CACHE = 'wes-yaka-3d9f6b718f';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -88,6 +88,7 @@ const FILES = [
   './js/ui/hud.js',
   './js/ui/icons.js',
   './js/ui/index.js',
+  './js/ui/map.js',
   './js/ui/screens.js',
   './js/ui/wheel.js',
   './js/world/builder.js',
