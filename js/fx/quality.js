@@ -49,7 +49,7 @@ export function createFramePacer() {
       seen = stamp;
       if (gaps.length >= SAMPLES) {
         gaps.sort((a, b) => a - b);
-        refresh = Math.min(1000 / 30, Math.max(1000 / 360, gaps[Math.floor(SAMPLES / 10)]));
+        refresh = Math.min(refresh, Math.max(1000 / 360, gaps[Math.floor(SAMPLES / 10)]));
         gaps.length = 0;
       }
       if (stamp - drawn < (every(fps) - 0.5) * refresh) return false;
