@@ -543,7 +543,7 @@ export class Game {
     if (view.phase === 'escape' && count <= 10 && count > 0 && count !== this.lastCount) audio.play('countdown');
     this.lastCount = count;
     for (const id of this.voices || []) {
-      const at = this.actors.isFirefly(id) ? null : this.actors.positionOf(id);
+      const at = this.finished ? this.position : this.actors.isFirefly(id) ? null : this.actors.positionOf(id);
       audio.setVoicePosition(id, at || { x: this.position.x, y: this.position.y + 200, z: this.position.z });
     }
   }
