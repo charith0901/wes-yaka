@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-3d9f6b718f';
+const CACHE = 'wes-yaka-1a9269d540';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -102,6 +102,8 @@ const FILES = [
   './js/world/yard.js',
   './manifest.webmanifest',
   './models/mahasona.glb',
+  './models/mohini.glb',
+  './models/riri.glb',
   './vendor/peerjs.min.js',
   './vendor/three.core.js',
   './vendor/three.module.js',
