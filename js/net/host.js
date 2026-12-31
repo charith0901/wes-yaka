@@ -241,6 +241,7 @@ export class HostSession {
           if (link) this.sendTo(link, { t: 'view', v: view });
         }
       }
+      if (data.views.some(([, view]) => view.result)) this.reopen();
     }
   }
 
@@ -252,8 +253,8 @@ export class HostSession {
     this.worker.postMessage({ type: 'command', id: HOST, message });
   }
 
-  backToLobby() {
-    this.worker.postMessage({ type: 'stop' });
+  reopen() {
+    if (!this.playing) return;
     this.playing = false;
     this.announce();
   }
