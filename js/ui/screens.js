@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { maskFace, portrait, splitFace } from './faces.js';
 import { backdrop } from './backdrop.js';
+import { controlArt } from './controls.js';
 
 export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
 const YAKA_MASK = { mahasona: 'maru', riri: 'gini', mohini: 'ratnakuta' };
@@ -111,14 +112,21 @@ export function settingsPanel(ctx, close) {
 }
 
 export function helpPanel(ctx, close) {
-  const tips = [
-    ['change', 'help.find'], ['place', 'help.place'], ['lamp', 'help.lamp'],
-    ['throw', 'help.throw'], ['free', 'help.free'], ['cellar', 'help.escape'],
-    ['run', ctx.touch ? 'help.move' : 'help.moveKeys'], ['eye', ctx.touch ? 'help.look' : 'help.lookMouse']
+  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const guide = [
+    ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'],
+    ['throw', 'throw', 'help.throw'], ['free', 'free', 'help.free'], ['escape', 'cellar', 'help.escape'],
+    ['move', 'run', ctx.touch ? 'help.move' : 'help.moveKeys', ctx.touch ? 'thumbMove' : 'keysMove'],
+    ['look', 'eye', ctx.touch ? 'help.look' : 'help.lookMouse', ctx.touch ? 'thumbLook' : 'mouseLook']
   ];
   const panel = sheet(t('menu.help'), close,
-    h('div', { class: 'helpGrid' }, ...tips.map(([name, key]) => h('div', { html: icon(name) }, h('span', null, t(key))))));
-  panel.firstChild.classList.add('wide');
+    h('div', { class: 'guide' }, ...guide.map(([picture, glyph, key, control]) => h('section', null,
+      h('div', { class: 'guidePic' },
+        h('img', { src: `images/guide/${picture}.webp`, alt: '', width: 720, height: 405, decoding: 'async', draggable: false }),
+        control ? pic(controlArt(control), 'guideArt') : null),
+      h('h3', { html: icon(glyph) }, h('span', null, t(key))),
+      h('p', null, t(`${key}More`, { use }))))));
+  panel.firstChild.classList.add('guideCard');
   return panel;
 }
 
