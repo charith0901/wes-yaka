@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-c47bd9ecfc';
+const CACHE = 'wes-yaka-d87e91e959';
 const PATIENCE = 4000;
 const FILES = [
   './',

@@ -78,6 +78,7 @@ const si = {
   'result.cellarEmpty': 'කවුරුවත් බිම්ගෙට ආවේ නෑ',
   'result.again': 'ආයෙ සෙල්ලම් කරමු',
   'result.menu': 'මුල් පිටුවට',
+  'result.leave': 'කාමරෙන් යන්න',
   'result.yakaWas': 'යකා වුණේ {name}',
 
   'verb.take': 'ගන්න',
@@ -274,6 +275,7 @@ const en = {
   'result.cellarEmpty': 'Nobody reached the cellar',
   'result.again': 'Play again',
   'result.menu': 'Main menu',
+  'result.leave': 'Leave the room',
   'result.yakaWas': 'The yaka was {name}',
 
   'verb.take': 'Take',
