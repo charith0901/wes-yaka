@@ -7,6 +7,12 @@ const MAX_SOUNDS = 22;
 const HEARING = 45;
 const CREAK_MIN = 9;
 const CREAK_RANGE = 16;
+const NIGHT = [
+  { name: 'night_owl', wait: [25, 70], away: [12, 20], up: 5 },
+  { name: 'night_cricket', wait: [9, 26], away: [6, 13], up: -1.2 },
+  { name: 'night_firefly', wait: [22, 55], away: [3, 7], up: 0 }
+];
+const NIGHT_FEAR = 0.65;
 const STALE = 5000;
 const QUEUE = 2;
 const DUCKED = 0.5;
@@ -133,6 +139,7 @@ export function createAudio() {
     waiting.forEach((action) => action());
     waiting = [];
     scheduleCreak();
+    NIGHT.forEach(scheduleNight);
   }
 
   function warm() {
@@ -164,6 +171,20 @@ export function createAudio() {
       }
       scheduleCreak();
     }, (CREAK_MIN + Math.random() * CREAK_RANGE) * 1000);
+  }
+
+  const between = ([low, high]) => low + Math.random() * (high - low);
+
+  function scheduleNight(kind) {
+    setTimeout(() => {
+      const busy = speaking || speakers.size || intensity > NIGHT_FEAR;
+      if (ambience.rain && !busy) {
+        const angle = Math.random() * Math.PI * 2;
+        const away = between(kind.away);
+        play(kind.name, { x: listener.x + Math.sin(angle) * away, y: listener.y + kind.up, z: listener.z + Math.cos(angle) * away }, { gain: 1 - 0.55 * ambience.indoors });
+      }
+      scheduleNight(kind);
+    }, between(kind.wait) * 1000);
   }
 
   function start(buffer, position, { gain = 1, rate = 1, far = 2.6, rolloff = 1.3 }) {
