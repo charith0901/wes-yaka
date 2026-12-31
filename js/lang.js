@@ -102,6 +102,7 @@ const si = {
   'button.run': 'දුවන්න',
   'button.chat': 'කෙටි පණිවිඩ',
   'button.voice': 'මයික් එක',
+  'button.map': 'සිතියම',
   'button.pause': 'නවත්තන්න',
   'button.slot': 'බඩු {number}',
 
@@ -188,9 +189,9 @@ const si = {
   'help.freeMore': 'උඩ තට්ටුවේ අට්ටාලේ දොර ළඟ {use} ඔබාගෙන ඉන්න. දෙවෙනි පාරත් අහු වුණොත් කණාමැදිරියෙක් වෙනවා.',
   'help.escapeMore': 'අන්තිම මුහුණ දැම්මම යකාගේ ඇත්ත වෙස පේනවා. අන්තිමට එක ගම්වැසියෙක් හරි බිම්ගෙයි හිටියොත් ගම්මු දිනුවා.',
   'help.moveMore': 'තිරේ වම් පැත්තේ ඇඟිල්ල තියලා යන පැත්තට අදින්න. තව ඈතට ඇද්දොත් දුවනවා.',
-  'help.lookMore': 'තිරේ දකුණු පැත්තේ ඇඟිල්ල අදින්න. ගන්න, විසි කරන්න බොත්තමුත් ඒ පැත්තේ.',
+  'help.lookMore': 'තිරේ දකුණු පැත්තේ ඇඟිල්ල අදින්න. ගන්න, විසි කරන්න බොත්තමුත් ඒ පැත්තේ. සිතියම ලොකු කරන්න ඒක ඔබන්න.',
   'help.moveKeysMore': 'දුවන්න Shift ඔබාගෙන ඉන්න. ඊතල යතුරු වලිනුත් යන්න පුළුවන්.',
-  'help.lookMouseMore': 'සෙල්ලම උඩ ක්ලික් කරලා මවුස් එක හොල්ලන්න. ගන්න E, විසි කරන්න F, විශේෂ හැකියාවට Q.',
+  'help.lookMouseMore': 'සෙල්ලම උඩ ක්ලික් කරලා මවුස් එක හොල්ලන්න. ගන්න E, විසි කරන්න F, විශේෂ හැකියාවට Q. ලොකු සිතියමට M.',
 
   'room.hall': 'සාලය',
   'room.verandah': 'ඉස්තෝප්පුව',
@@ -205,6 +206,20 @@ const si = {
   'room.grainStore': 'අටුව',
   'room.yard': 'මිදුල',
   'room.well': 'ළිඳ',
+  'room.study': 'ලියන කාමරය',
+  'room.stairHall': 'පඩිපෙළ',
+  'room.cellarHall': 'බිම්ගෙයි දොර',
+  'room.drumRoom': 'බෙර කාමරය',
+  'room.gallery': 'කොරිඩෝව',
+  'room.upperHall': 'උඩ සාලය',
+  'room.upperWest': 'උඩ කාමරය',
+  'room.upperEast': 'පඩිපෙළ',
+  'room.loft': 'උඩ ගබඩාව',
+  'room.cartShed': 'කරත්ත මඩුව',
+  'room.bell': 'සීනුව',
+
+  'floor.ground': 'පහළ මහල',
+  'floor.upper': 'උඩ මහල',
 
   'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි|පියල්|නන්දා'
 };
@@ -311,6 +326,7 @@ const en = {
   'button.run': 'Run',
   'button.chat': 'Quick chat',
   'button.voice': 'Microphone',
+  'button.map': 'Map',
   'button.pause': 'Pause',
   'button.slot': 'Item {number}',
 
@@ -397,9 +413,9 @@ const en = {
   'help.freeMore': 'Go upstairs to the attic door and hold down {use}. Anyone caught a second time becomes a firefly.',
   'help.escapeMore': 'The last mask makes the yaka show its true form. If even one villager is in the cellar at the end, the villagers win.',
   'help.moveMore': 'Put your thumb on the left side of the screen and drag. Drag further to run.',
-  'help.lookMore': 'Drag on the right side of the screen. The take and throw buttons are on that side too.',
+  'help.lookMore': 'Drag on the right side of the screen. The take and throw buttons are on that side too. Tap the map to make it bigger.',
   'help.moveKeysMore': 'Hold Shift to run. The arrow keys work too.',
-  'help.lookMouseMore': 'Click the game, then move the mouse. E to take, F to throw, Q for your ability.',
+  'help.lookMouseMore': 'Click the game, then move the mouse. E to take, F to throw, Q for your ability. M for the big map.',
 
   'room.hall': 'Hall',
   'room.verandah': 'Verandah',
@@ -414,6 +430,20 @@ const en = {
   'room.grainStore': 'Grain store',
   'room.yard': 'Yard',
   'room.well': 'Well',
+  'room.study': 'Study',
+  'room.stairHall': 'Stairs',
+  'room.cellarHall': 'Cellar door',
+  'room.drumRoom': 'Drum room',
+  'room.gallery': 'Corridor',
+  'room.upperHall': 'Upper hall',
+  'room.upperWest': 'Upper bedroom',
+  'room.upperEast': 'Stairs',
+  'room.loft': 'Loft',
+  'room.cartShed': 'Cart shed',
+  'room.bell': 'Bell',
+
+  'floor.ground': 'Ground floor',
+  'floor.upper': 'Upper floor',
 
   'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy|Piyal|Nanda'
 };

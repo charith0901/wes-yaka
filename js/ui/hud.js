@@ -2,6 +2,7 @@ import { t } from '../lang.js';
 import { h, clamp, clock } from './dom.js';
 import { icon, petalRing } from './icons.js';
 import { maskFace, portrait } from './faces.js';
+import { createMap } from './map.js';
 
 export const CHAT = ['come', 'foundMask', 'run', 'thatIsYaka', 'notMe', 'saveMe'];
 const KEY_CAPS = { use: 'E', throw: 'F', ability: 'Q', change: 'R', drop: 'G', run: '⇧', chat: 'C', voice: 'V', pause: 'P' };
@@ -81,13 +82,14 @@ export function createHud(ctx) {
   const voteSaid = h('div', { class: 'said' });
   const voteBox = h('div', { class: 'veil vote', hidden: true }, voteBody, voteSaid, voteChat);
   const bubbles = new Map();
+  const map = createMap(ctx);
 
   const node = h('div', { class: 'hud', hidden: true },
     edge, aim, prompt, stateBox, stick,
     h('div', { class: 'topLeft' }, pause, mic),
     h('div', { class: 'topMid' }, time, sockets),
     h('div', { class: 'topRight' }, crew, chatButton),
-    said, hits, bag, run, use, throwing, ability, change);
+    map.button, said, hits, bag, run, use, throwing, ability, change, map.sheet);
 
   const restStick = () => {
     stick.classList.add('idle');
@@ -240,6 +242,7 @@ export function createHud(ctx) {
     if (changed('danger', danger)) edge.style.opacity = danger;
     if (view.players) updateCrew(view.players);
     if (view.me) updateMe(view.me);
+    map.update(view.at);
     updateVote(view.vote);
     const voice = view.voice ?? {};
     if (changed('voiceAvailable', Boolean(voice.available))) mic.hidden = !voice.available;
@@ -284,12 +287,14 @@ export function createHud(ctx) {
       target.title = t(key, params);
     });
     ['prompt', 'state', 'vote', 'items', 'masks'].forEach((key) => seen.delete(key));
+    map.relabel();
   }
 
   function reset() {
     endVote();
     seen.clear();
     said.replaceChildren();
+    map.toggle(false);
     [use, throwing, ability, change, drop, run].forEach((part) => part.release());
     update({ timeLeft: 0, me: {} });
     restStick();
@@ -301,5 +306,5 @@ export function createHud(ctx) {
     if (stick.classList.contains('idle')) restStick();
   });
 
-  return { node, voteBox, update, setStick, chat, relabel, reset, endVote, isVoting: () => !voteBox.hidden };
+  return { node, voteBox, update, setStick, chat, relabel, reset, endVote, toggleMap: map.toggle, isVoting: () => !voteBox.hidden };
 }
