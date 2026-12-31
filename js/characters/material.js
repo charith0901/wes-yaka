@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getAtlas } from './atlas.js';
+import { modelFor } from './model.js';
 
 const VERTEX_HEAD = `
 attribute vec4 paint;
@@ -74,9 +75,9 @@ const ONE_SIDED_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('gl_Fro
 
 const materials = new Set();
 
-export function createMaterial(quality, model) {
+export function createMaterial(quality, model, look = 0) {
   const Type = quality === 'low' ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
-  const material = new Type({ map: model ? model.map : getAtlas(), side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+  const material = new Type({ map: model ? (look && model.secondMap) || model.map : getAtlas(), side: THREE.DoubleSide, shadowSide: THREE.BackSide });
   if (model) {
     material.alphaTest = 0.4;
     if (quality !== 'low') material.normalMap = model.normalMap;
@@ -110,8 +111,9 @@ export function createMaterial(quality, model) {
 
 const shared = {};
 
-export function sharedMaterial(quality) {
-  const key = quality === 'low' ? 'low' : 'high';
-  shared[key] ||= createMaterial(key);
+export function sharedMaterial(quality, set) {
+  const level = quality === 'low' ? 'low' : 'high';
+  const key = set ? `${set}-${level}` : level;
+  shared[key] ||= createMaterial(level, set && modelFor(set));
   return shared[key];
 }

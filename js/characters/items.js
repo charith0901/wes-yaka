@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sharedMaterial } from './material.js';
 import { maskGeometry, maskCenter, MASK_IDS } from './masks.js';
+import { modelFor } from './model.js';
 import { propGeometry } from './props.js';
 
 let currentQuality = 'medium';
@@ -12,8 +13,8 @@ export function setItemQuality(quality) {
 const maskDetail = () => ({ low: 0.45, medium: 0.6, high: 0.85 })[currentQuality];
 const propDetail = () => (currentQuality === 'low' ? 0.6 : 0.85);
 
-function wrap(geometry, name) {
-  const mesh = new THREE.Mesh(geometry, sharedMaterial(currentQuality));
+function wrap(geometry, name, set) {
+  const mesh = new THREE.Mesh(geometry, sharedMaterial(currentQuality, set));
   mesh.name = name;
   mesh.castShadow = true;
   mesh.receiveShadow = false;
@@ -22,7 +23,8 @@ function wrap(geometry, name) {
 
 export function createMask(id) {
   if (!MASK_IDS.includes(id)) throw new Error(`Unknown mask ${id}`);
-  const mesh = wrap(maskGeometry(id, maskDetail()), `mask-${id}`);
+  const model = modelFor('masks')?.items[id];
+  const mesh = wrap(model ? model[currentQuality] : maskGeometry(id, maskDetail()), `mask-${id}`, model && 'masks');
   mesh.userData.center = maskCenter(id);
   return mesh;
 }

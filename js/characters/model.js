@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BONE_INDEX } from './rig.js';
 
-const FILES = Object.fromEntries(['mahasona', 'riri', 'mohini'].map((kind) => [kind, new URL(`../../models/${kind}.glb`, import.meta.url).href]));
+const FILES = Object.fromEntries(['mahasona', 'riri', 'mohini', 'masks'].map((kind) => [kind, new URL(`../../models/${kind}.glb`, import.meta.url).href]));
 const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const DIVISOR = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
@@ -49,6 +49,15 @@ const bytesFrom = ({ array, size, count, scale }, width, map) => {
   return new THREE.BufferAttribute(out, 4, true);
 };
 
+const white = (count) => new THREE.BufferAttribute(new Uint8Array(count * 4).fill(255), 4, true);
+
+function finish(g, file, buffer, indices) {
+  g.setIndex(new THREE.BufferAttribute(readAccessor(file, buffer, indices).array, 1));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 function readGeometry(file, buffer, node) {
   const { json } = file;
   const { attributes, indices } = json.meshes[node.mesh].primitives[0];
@@ -64,16 +73,14 @@ function readGeometry(file, buffer, node) {
   g.setAttribute('position', plain('POSITION'));
   g.setAttribute('normal', plain('NORMAL'));
   g.setAttribute('uv', plain('TEXCOORD_0'));
-  g.setAttribute('paint', bytesFrom(read('COLOR_0'), 3, Math.sqrt));
+  g.setAttribute('paint', attributes.COLOR_0 === undefined ? white(json.accessors[attributes.POSITION].count) : bytesFrom(read('COLOR_0'), 3, Math.sqrt));
   g.setAttribute('surface', bytesFrom(read('_SURFACE'), 3, (v) => v));
+  if (attributes.JOINTS_0 === undefined) return finish(g, file, buffer, indices);
   const joints = json.skins[node.skin].joints.map((id) => BONE_INDEX[json.nodes[id].name]);
   if (joints.includes(undefined)) throw new Error('Unknown bone in model');
   g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(read('JOINTS_0').array).map((j) => joints[j]), 4));
   g.setAttribute('skinWeight', plain('WEIGHTS_0'));
-  g.setIndex(new THREE.BufferAttribute(readAccessor(file, buffer, indices).array, 1));
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
-  return g;
+  return finish(g, file, buffer, indices);
 }
 
 async function readTexture(file, buffer, info, color) {
@@ -98,15 +105,22 @@ async function load(kind) {
   const file = readFile(buffer);
   const { json } = file;
   const levels = {};
+  const items = {};
   for (const node of json.nodes) {
-    if (node.mesh !== undefined) levels[node.name.split('_').pop()] = readGeometry(file, buffer, node);
+    if (node.mesh === undefined) continue;
+    const [name, level] = node.name.split('_');
+    const geometry = readGeometry(file, buffer, node);
+    levels[level] = geometry;
+    (items[name] ||= {})[level] = geometry;
   }
   const material = json.materials[0];
-  const [map, normalMap] = await Promise.all([
+  const second = material.extras?.look1;
+  const [map, normalMap, secondMap] = await Promise.all([
     readTexture(file, buffer, material.pbrMetallicRoughness.baseColorTexture, true),
     readTexture(file, buffer, material.normalTexture, false),
+    second === undefined ? undefined : readTexture(file, buffer, { index: second }, true),
   ]);
-  return { levels, map, normalMap };
+  return { levels, items, map, normalMap, secondMap };
 }
 
 export async function loadModels() {
