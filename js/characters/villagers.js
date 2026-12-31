@@ -252,11 +252,46 @@ const DRESS = {
 
 const cache = new Map();
 
-export function villagerGeometry(role, detail) {
-  const key = `${role}:${detail}`;
+export const TWINS = {
+  adura: {
+    skin: 0x6f4329,
+    colors: { 0xb0201c: 0x2456a6, 0xa31f1c: 0x1f4a94, 0x6d6760: 0x1b1512, 0xb7b0a6: 0x241b17, 0xc4bdb2: 0x1b1512 },
+    tiles: { ritual: { tile: 'ritual', color: 0x7fa6d8 } },
+  },
+  madinna: {
+    skin: 0x99643f,
+    colors: { 0xb7402a: 0xf0c040, 0xe4ddca: 0x3f7d5a },
+    tiles: { stripes: { tile: 'checks', color: 0xffffff } },
+  },
+  drummer: {
+    skin: 0x6d4129,
+    colors: { 0xb3211d: 0x1d6b4a, 0xf3efe4: 0xe8c25a },
+    tiles: { dancer: { tile: 'dancer', color: 0x8fd0a8 } },
+  },
+  fisher: {
+    skin: 0x935c3a,
+    colors: { 0x3f7a74: 0xa8452c, 0x8fa79a: 0x4a7f96, 0xb9c4b0: 0x6ba0b4 },
+    tiles: { checks: { tile: 'stripes', color: 0xffffff }, straw: { tile: 'straw', color: 0xa87a52 } },
+  },
+  tuk: {
+    skin: 0x74472c,
+    colors: { 0x24507a: 0xa82c24, 0xe8b52c: 0xe9e4d6, 0x1f6a5b: 0xa82c24, 0xc8402e: 0x9fd0d8, 0x2f7fc1: 0xd0a02c },
+    tiles: { shirt: { tile: 'weave', color: 0x2c7f8c } },
+  },
+  achchi: {
+    skin: 0x7a4c30,
+    colors: { 0xf1ece4: 0xc8606a, 0xb82a1c: 0x2f7a5a, 0xb9b5b0: 0x5a5350 },
+    tiles: { batik: { tile: 'silk', color: 0x3f8f7a } },
+  },
+};
+
+export const skinOf = (role, look = 0) => (look ? TWINS[role].skin : ROLES[role].skin);
+
+export function villagerGeometry(role, detail, look = 0) {
+  const key = `${role}:${detail}:${look}`;
   if (!cache.has(key)) {
-    const b = new Builder(detail, BONE_INDEX);
-    DRESS[role](b, HUMAN, skins(HUMAN), ROLES[role].skin);
+    const b = new Builder(detail, BONE_INDEX, look ? TWINS[role] : null);
+    DRESS[role](b, HUMAN, skins(HUMAN), skinOf(role, look));
     cache.set(key, b.geometry());
   }
   return cache.get(key);

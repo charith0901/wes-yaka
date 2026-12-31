@@ -347,6 +347,8 @@ const spawns = [
   { x: -2.5, y: 0, z: 30, yaw: 0 },
   { x: 0, y: 0, z: 31, yaw: 0 },
   { x: 2.5, y: 0, z: 30, yaw: 0 },
+  { x: -5, y: 0, z: 28.5, yaw: 0 },
+  { x: 5, y: 0, z: 28.5, yaw: 0 },
 ];
 
 const cellarDoor = {
@@ -378,6 +380,7 @@ const attic = {
     { x: -12.4, y: UPPER, z: 2.2 },
     { x: -7.6, y: UPPER, z: 4.6 },
     { x: -10.4, y: UPPER, z: 3.6 },
+    { x: -10.6, y: UPPER, z: 5 },
   ],
   release: { x: -10, y: UPPER, z: 7.2 },
 };

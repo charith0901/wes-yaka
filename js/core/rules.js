@@ -3,9 +3,20 @@ export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
 export const YAKA_TYPES = ['mahasona', 'riri', 'mohini'];
 export const CHATS = ['come', 'foundMask', 'run', 'thatIsYaka', 'notMe', 'saveMe'];
 
+export const roleSeats = (count) => Math.ceil(count / ROLES.length);
+
+export const withLooks = (players) => {
+  const worn = new Map();
+  return players.map((p) => {
+    const look = worn.get(p.role) || 0;
+    worn.set(p.role, look + 1);
+    return { ...p, look };
+  });
+};
+
 export const RULES = {
   minPlayers: 4,
-  maxPlayers: 6,
+  maxPlayers: 8,
   matchSeconds: 720,
   escapeSeconds: 75,
   cellarOpenSeconds: 6,
@@ -28,7 +39,8 @@ export const RULES = {
   yakaSpeed: { mahasona: 4.2, riri: 4.35, mohini: 4.45 },
   reach: 2,
   catchReach: 1.75,
-  catchPause: { 4: 3.6, 5: 2.7, 6: 1.9 },
+  catchPause: { 4: 3.6, 5: 2.7, 6: 1.9, 7: 1, 8: 0.8 },
+  crowd: { 7: { speed: 1.01, cellarSlow: 0.8 }, 8: { speed: 1.03, cellarSlow: 0.85 } },
   hitGap: 0.5,
   propRespawn: 35,
   footprintSeconds: 20,

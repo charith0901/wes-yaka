@@ -193,7 +193,7 @@ const si = {
   'room.yard': 'මිදුල',
   'room.well': 'ළිඳ',
 
-  'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි'
+  'bot.names': 'සුනිල්|කමලා|නිමල්|මාලනී|බන්ඩා|රෝසි|පියල්|නන්දා'
 };
 
 const en = {
@@ -389,7 +389,7 @@ const en = {
   'room.yard': 'Yard',
   'room.well': 'Well',
 
-  'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy'
+  'bot.names': 'Sunil|Kamala|Nimal|Malani|Banda|Rosy|Piyal|Nanda'
 };
 
 export const strings = { si, en };
