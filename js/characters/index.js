@@ -3,11 +3,13 @@ import { Character } from './character.js';
 import { Hands } from './hands.js';
 import { Firefly } from './firefly.js';
 import { createSmoke } from './effects.js';
+import { loadModels, useModels } from './model.js';
 import { ROLE_IDS } from './villagers.js';
 import { YAKA_IDS } from './yakas.js';
 import { MASK_IDS } from './masks.js';
 import { createMask, createMaskCarving, createProp, setItemQuality } from './items.js';
 
+export { loadModels, useModels };
 export { ROLE_IDS, YAKA_IDS, MASK_IDS, createMask, createMaskCarving, createProp };
 
 function level(quality) {
@@ -31,6 +33,7 @@ const nextFrame = () => new Promise((resolve) => {
 export async function preload({ renderer, scene, camera, quality, onProgress } = {}) {
   const q = level(quality);
   setItemQuality(q);
+  await loadModels();
   const holder = new THREE.Group();
   const kinds = [...ROLE_IDS.map((role) => ({ role })), ...YAKA_IDS.map((yakaType) => ({ yakaType }))];
   const total = kinds.length + MASK_IDS.length + 2;

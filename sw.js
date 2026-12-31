@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-eff800f8af';
+const CACHE = 'wes-yaka-8bc93aa1dc';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -37,6 +37,7 @@ const FILES = [
   './js/characters/items.js',
   './js/characters/masks.js',
   './js/characters/material.js',
+  './js/characters/model.js',
   './js/characters/props.js',
   './js/characters/rig.js',
   './js/characters/shapes.js',

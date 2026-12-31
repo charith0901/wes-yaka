@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp01, mix, smooth } from './builder.js';
 import { createMaterial } from './material.js';
 import { createSkeleton, HUMAN } from './rig.js';
+import { modelFor } from './model.js';
 import { ROLES, villagerGeometry } from './villagers.js';
 import { YAKAS, yakaGeometry } from './yakas.js';
 import { Animator, resolveAction } from './animator.js';
@@ -23,9 +24,10 @@ class Body {
     this.scale = role ? role.scale : 1;
     this.height = role ? 1.75 : yaka.height;
     const rig = role ? HUMAN : yaka.rig;
-    const geometry = role ? villagerGeometry(kind, DETAIL[quality]) : yakaGeometry(kind, DETAIL[quality]);
+    this.model = role ? undefined : modelFor(kind);
+    const geometry = this.geometry(quality);
     const { bones, skeleton } = createSkeleton(rig);
-    this.material = createMaterial(quality);
+    this.material = createMaterial(quality, this.model);
     this.uniforms = this.material.userData.uniforms;
     this.uniforms.uHeight.value = this.height;
     this.uniforms.uEdge.value.set(role ? NEUTRAL_EDGE : yaka.edge);
@@ -52,6 +54,11 @@ class Body {
       bones[name].add(slot);
       return slot;
     });
+  }
+
+  geometry(quality) {
+    if (this.model) return this.model.levels[quality];
+    return ROLES[this.kind] ? villagerGeometry(this.kind, DETAIL[quality]) : yakaGeometry(this.kind, DETAIL[quality]);
   }
 
   dispose() {
@@ -188,8 +195,7 @@ export class Character {
     const quality = typeof value === 'number' ? ['low', 'medium', 'high'][value] : value;
     if (!DETAIL[quality] || quality === this.quality) return;
     this.quality = quality;
-    if (this.villager) this.villager.mesh.geometry = villagerGeometry(this.villager.kind, DETAIL[quality]);
-    if (this.yaka) this.yaka.mesh.geometry = yakaGeometry(this.yaka.kind, DETAIL[quality]);
+    for (const body of [this.villager, this.yaka]) if (body) body.mesh.geometry = body.geometry(quality);
   }
 
   play(action) {

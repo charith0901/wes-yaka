@@ -69,11 +69,18 @@ float wesRim = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
 totalEmissiveRadiance += uEdge * uGhost * wesRim * wesRim * 1.2;
 `;
 
+// Fur tufts are lit like the coat below them, also when seen from behind.
+const ONE_SIDED_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
+
 const materials = new Set();
 
-export function createMaterial(quality) {
+export function createMaterial(quality, model) {
   const Type = quality === 'low' ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
-  const material = new Type({ map: getAtlas(), side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+  const material = new Type({ map: model ? model.map : getAtlas(), side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+  if (model) {
+    material.alphaTest = 0.4;
+    if (quality !== 'low') material.normalMap = model.normalMap;
+  }
   const uniforms = {
     uTime: { value: 0 },
     uSway: { value: 1 },
@@ -93,8 +100,9 @@ export function createMaterial(quality) {
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vPaint;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, 0.22, vSurface.y);')
       .replace('#include <emissivemap_fragment>', FRAGMENT_GLOW);
+    if (model) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', ONE_SIDED_NORMAL);
   };
-  material.customProgramCacheKey = () => 'wes-character';
+  material.customProgramCacheKey = () => (model ? 'wes-model' : 'wes-character');
   materials.add(material);
   material.addEventListener('dispose', () => materials.delete(material));
   return material;
