@@ -189,9 +189,9 @@ const si = {
   'help.freeMore': 'උඩ තට්ටුවේ අට්ටාලේ දොර ළඟ {use} ඔබාගෙන ඉන්න. දෙවෙනි පාරත් අහු වුණොත් කණාමැදිරියෙක් වෙනවා.',
   'help.escapeMore': 'අන්තිම මුහුණ දැම්මම යකාගේ ඇත්ත වෙස පේනවා. අන්තිමට එක ගම්වැසියෙක් හරි බිම්ගෙයි හිටියොත් ගම්මු දිනුවා.',
   'help.moveMore': 'තිරේ වම් පැත්තේ ඇඟිල්ල තියලා යන පැත්තට අදින්න. තව ඈතට ඇද්දොත් දුවනවා.',
-  'help.lookMore': 'තිරේ දකුණු පැත්තේ ඇඟිල්ල අදින්න. ගන්න, විසි කරන්න බොත්තමුත් ඒ පැත්තේ.',
+  'help.lookMore': 'තිරේ දකුණු පැත්තේ ඇඟිල්ල අදින්න. ගන්න, විසි කරන්න බොත්තමුත් ඒ පැත්තේ. සිතියම ලොකු කරන්න ඒක ඔබන්න.',
   'help.moveKeysMore': 'දුවන්න Shift ඔබාගෙන ඉන්න. ඊතල යතුරු වලිනුත් යන්න පුළුවන්.',
-  'help.lookMouseMore': 'සෙල්ලම උඩ ක්ලික් කරලා මවුස් එක හොල්ලන්න. ගන්න E, විසි කරන්න F, විශේෂ හැකියාවට Q.',
+  'help.lookMouseMore': 'සෙල්ලම උඩ ක්ලික් කරලා මවුස් එක හොල්ලන්න. ගන්න E, විසි කරන්න F, විශේෂ හැකියාවට Q. ලොකු සිතියමට M.',
 
   'room.hall': 'සාලය',
   'room.verandah': 'ඉස්තෝප්පුව',
@@ -413,9 +413,9 @@ const en = {
   'help.freeMore': 'Go upstairs to the attic door and hold down {use}. Anyone caught a second time becomes a firefly.',
   'help.escapeMore': 'The last mask makes the yaka show its true form. If even one villager is in the cellar at the end, the villagers win.',
   'help.moveMore': 'Put your thumb on the left side of the screen and drag. Drag further to run.',
-  'help.lookMore': 'Drag on the right side of the screen. The take and throw buttons are on that side too.',
+  'help.lookMore': 'Drag on the right side of the screen. The take and throw buttons are on that side too. Tap the map to make it bigger.',
   'help.moveKeysMore': 'Hold Shift to run. The arrow keys work too.',
-  'help.lookMouseMore': 'Click the game, then move the mouse. E to take, F to throw, Q for your ability.',
+  'help.lookMouseMore': 'Click the game, then move the mouse. E to take, F to throw, Q for your ability. M for the big map.',
 
   'room.hall': 'Hall',
   'room.verandah': 'Verandah',
