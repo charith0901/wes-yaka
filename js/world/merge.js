@@ -43,10 +43,15 @@ export function createFrontToBack(geometry, step = 1.5) {
     centres[i * 3 + 2] = (position.getZ(a) + position.getZ(c)) / 2;
   }
   geometry.index.setUsage(THREE.DynamicDrawUsage);
-  const order = Array.from({ length: quads }, (_, i) => i);
+  const inOrder = Array.from({ length: quads }, (_, i) => i);
+  let order = inOrder.slice();
   const distance = new Float32Array(quads);
   const last = new THREE.Vector3(Infinity, 0, 0);
   return {
+    reset() {
+      order = inOrder.slice();
+      last.set(Infinity, 0, 0);
+    },
     sort(eye) {
       if (last.distanceToSquared(eye) < step * step) return;
       last.copy(eye);

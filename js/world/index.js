@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Builder, tone } from './builder.js';
 import { createCarvings, createDoors } from './doors.js';
-import { createMaterials } from './materials.js';
+import { getMaterials } from './materials.js';
 import { castPartly, createFrontToBack, createShadowCaster } from './merge.js';
 import { createStorage } from './storage.js';
 import { buildLampStands, buildProps } from './props.js';
@@ -40,12 +40,10 @@ function describeRooms(layout) {
   return rooms;
 }
 
-export function createWorld({ scene, layout, quality = 'high' }) {
-  const group = new THREE.Group();
-  const library = createMaterials(quality);
-  const { materials } = library;
-  const builder = new Builder();
+let built = null;
 
+function buildHouse(layout, library) {
+  const builder = new Builder();
   buildWalls(builder, layout);
   buildFloors(builder, layout);
   const { eaves, roofHeightAt } = buildRoofs(builder);
@@ -59,7 +57,7 @@ export function createWorld({ scene, layout, quality = 'high' }) {
   const solid = [];
   let walls = null;
   for (const { zone, material, geometry } of builder.build()) {
-    const mesh = new THREE.Mesh(geometry, materials[material]);
+    const mesh = new THREE.Mesh(geometry, library.materials[material]);
     mesh.name = `${zone}-${material}`;
     mesh.receiveShadow = material !== 'ember';
     if (zone === 'foliage') castPartly(mesh, shadowed[material]);
@@ -72,13 +70,28 @@ export function createWorld({ scene, layout, quality = 'high' }) {
     if (!zones.has(zone)) zones.set(zone, new THREE.Group());
     zones.get(zone).add(mesh);
   }
+  return { zones, walls, caster: createShadowCaster(solid), eaves, roofHeightAt };
+}
+
+// The house itself never changes, so the lobby and every match share one.
+function getHouse(layout, library) {
+  built ??= buildHouse(layout, library);
+  built.walls.reset();
+  for (const zone of built.zones.values()) for (const mesh of zone.children) mesh.visible = true;
+  return built;
+}
+
+export function createWorld({ scene, layout, quality = 'high' }) {
+  const group = new THREE.Group();
+  const library = getMaterials();
+  const { materials, repeated } = library;
+  const { zones, walls, caster, eaves, roofHeightAt } = getHouse(layout, library);
   for (const zone of zones.values()) group.add(zone);
-  const caster = createShadowCaster(solid);
   group.add(caster);
 
-  const doors = createDoors({ layout, materials, group });
+  const doors = createDoors({ layout, materials: repeated, group });
   const carvings = createCarvings({ layout, materials, doors, group });
-  const storage = createStorage({ materials, group });
+  const storage = createStorage({ materials: repeated, group });
   const bell = createBell(layout, materials, group);
   const lamps = new Map(layout.lamps.map((lamp) => [lamp.id, { ...lamp, on: false, power: 1 }]));
   const yard = layout.rooms.find((room) => room.id === 'yard').bounds;
@@ -114,7 +127,6 @@ export function createWorld({ scene, layout, quality = 'high' }) {
     setContainer: storage.set,
     setMaskPlaced: carvings.place,
     setMaskSet: carvings.setNeeded,
-    maskAnchor: carvings.anchor,
     ringBell: bell.ring,
     setBlackout(on) {
       world.blackout = Boolean(on);
@@ -146,8 +158,6 @@ export function createWorld({ scene, layout, quality = 'high' }) {
       doors.dispose();
       storage.dispose();
       bell.dispose();
-      caster.material.dispose();
-      library.dispose();
     },
   };
   world.setQuality(quality);

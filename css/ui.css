@@ -693,6 +693,12 @@ body {
   line-height: 1.4;
 }
 
+.loadSkip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 1.5vh);
+}
+
 .loadSize {
   color: var(--dim);
   font-variant-numeric: tabular-nums;

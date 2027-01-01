@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { createMask, createMaskCarving } from '../characters/index.js';
-import { adoptLit, lit } from '../fx/lit.js';
+import { lit } from '../fx/lit.js';
 import { getTexture } from '../textures/index.js';
 import { Builder, tone } from './builder.js';
+import { retire } from '../core/renderer.js';
 
 const INWARD_WALLS = { south: -1, north: 1, west: 1, east: -1, grainEast: -1 };
 const OPEN_ANGLE = 1.62;
@@ -154,7 +155,6 @@ function fitted(model) {
   frame.add(model);
   frame.scale.setScalar(Math.min(0.6 / extent.x, 0.62 / extent.y));
   frame.position.z = 0.032;
-  adoptLit(frame);
   return frame;
 }
 
@@ -179,8 +179,6 @@ export function createCarvings({ layout, materials, doors, group }) {
     plaque.receiveShadow = true;
     const holder = new THREE.Group();
     holder.position.set(slot.x, slot.y, slot.z);
-    const anchor = new THREE.Object3D();
-    anchor.position.z = 0.06;
     const carving = fitted(createMaskCarving(slot.mask));
     const mask = fitted(createMask(slot.mask));
     mask.visible = false;
@@ -194,18 +192,17 @@ export function createCarvings({ layout, materials, doors, group }) {
       bars.add(bar);
     }
     bars.visible = false;
-    holder.add(plaque, anchor, carving, mask, bars);
+    holder.add(plaque, carving, mask, bars);
     holders.add(holder);
     const leaf = Math.abs(slot.x) < layout.doors.find((door) => door.id === cellar.id).width / 2 ? cellar.leaves[slot.x < 0 ? 0 : 1] : null;
     const rest = leaf && new THREE.Matrix4().multiplyMatrices(inverse.copy(leaf.matrix).invert(), new THREE.Matrix4().makeTranslation(slot.x, slot.y, slot.z));
-    slots.set(slot.mask, { holder, anchor, bars, material, barGeometry, plaque, carving, mask, leaf, rest, placed: false, sealed: false, glow: 0 });
+    slots.set(slot.mask, { holder, bars, material, barGeometry, plaque, carving, mask, leaf, rest, placed: false, sealed: false, glow: 0 });
   }
 
   return {
     show(visible) {
       holders.visible = visible;
     },
-    anchor: (id) => slots.get(id)?.anchor ?? null,
     place(id, placed = true) {
       const slot = slots.get(id);
       if (!slot) return;
@@ -239,7 +236,7 @@ export function createCarvings({ layout, materials, doors, group }) {
         slot.holder.remove(slot.carving, slot.mask);
         slot.plaque.geometry.dispose();
         slot.barGeometry.dispose();
-        slot.material.dispose();
+        retire(slot.material);
       }
     },
   };

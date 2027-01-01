@@ -6,7 +6,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const mixAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 class Actor {
-  constructor(options, scene, fx) {
+  constructor(options, scene) {
     this.character = createCharacter(options);
     this.scene = scene;
     this.samples = [];
@@ -17,7 +17,6 @@ class Actor {
     this.stride = 0;
     this.walked = 0;
     scene.add(this.character.group);
-    fx.adopt?.(this.character.group);
   }
 
   push(now, state) {
@@ -68,9 +67,8 @@ class Actor {
 }
 
 export class Actors {
-  constructor({ scene, fx, roster, quality }) {
+  constructor({ scene, roster, quality }) {
     this.scene = scene;
-    this.fx = fx;
     this.quality = quality;
     this.people = new Map(roster.map((p) => [p.id, p]));
     this.list = new Map();
@@ -100,7 +98,7 @@ export class Actors {
   }
 
   ensure(id, options) {
-    if (!this.list.has(id)) this.list.set(id, new Actor(options, this.scene, this.fx));
+    if (!this.list.has(id)) this.list.set(id, new Actor(options, this.scene));
     return this.list.get(id);
   }
 

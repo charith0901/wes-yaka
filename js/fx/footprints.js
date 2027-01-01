@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { retire } from '../core/renderer.js';
 
 const vertexShader = `
 attribute vec4 mark;
@@ -56,7 +57,7 @@ export function createFootprints() {
     },
     dispose() {
       geometry.dispose();
-      material.dispose();
+      retire(material);
     },
   };
 }

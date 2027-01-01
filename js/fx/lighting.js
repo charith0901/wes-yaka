@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAMP_LIGHTS, adoptLit, litUniforms } from './lit.js';
+import { LAMP_LIGHTS, litUniforms } from './lit.js';
 
 export const MOON_DIRECTION = new THREE.Vector3(-0.52, 0.68, 0.52).normalize();
 
@@ -103,10 +103,6 @@ export function createLighting({ scene, bounds, house, rooms, quality }) {
 
   return {
     group,
-    adopt: adoptLit,
-    refreshShadow() {
-      sinceShadow = refresh;
-    },
     setQuality(level) {
       refresh = REFRESH[level];
     },

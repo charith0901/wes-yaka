@@ -1,20 +1,5 @@
-import * as THREE from 'three';
-
-function finish(texture, srgb, repeat) {
-  texture.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-  texture.wrapT = texture.wrapS;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = 4;
-  if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-export function dataTexture(data, width, height, { srgb = false, repeat = true } = {}) {
-  return finish(new THREE.DataTexture(data, width, height, THREE.RGBAFormat), srgb, repeat);
-}
+// Everything here also runs in a worker, so it makes plain pictures. index.js turns them into textures.
+export const picture = (data, width, height, { srgb = false, repeat = true } = {}) => ({ data, width, height, srgb, repeat });
 
 export function normalFromHeight(height, width, rows, strength, repeat = true) {
   const data = new Uint8Array(width * rows * 4);
@@ -35,7 +20,7 @@ export function normalFromHeight(height, width, rows, strength, repeat = true) {
       data[i + 3] = 255;
     }
   }
-  return dataTexture(data, width, rows, { repeat });
+  return picture(data, width, rows, { repeat });
 }
 
 export function bakeSurface(size, strength, shade) {
@@ -55,15 +40,13 @@ export function bakeSurface(size, strength, shade) {
     }
   }
   return {
-    map: dataTexture(new Uint8Array(data.buffer), size, size, { srgb: true }),
+    map: picture(new Uint8Array(data.buffer), size, size, { srgb: true }),
     normalMap: normalFromHeight(height, size, size, strength),
   };
 }
 
 export function drawPixels(width, height, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  const canvas = globalThis.document ? Object.assign(document.createElement('canvas'), { width, height }) : new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   draw(context, width, height);
   const source = context.getImageData(0, 0, width, height).data;

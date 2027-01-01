@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Builder } from './builder.js';
 import { sharedMaterial } from './material.js';
 import { createFireflyGlow } from './effects.js';
+import { retire } from '../core/renderer.js';
 
 let body = null;
 let wing = null;
@@ -56,6 +57,6 @@ export class Firefly {
 
   dispose() {
     this.glow.geometry.dispose();
-    this.glow.material.dispose();
+    retire(this.glow.material);
   }
 }

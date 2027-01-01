@@ -168,7 +168,8 @@ export function loadingScreen(ctx, data) {
       tip,
       h('div', { class: 'wick', role: 'progressbar', 'aria-label': t('menu.loading'), 'aria-valuemin': 0, 'aria-valuemax': 100 },
         h('i'), h('div', { class: 'wickHead' }, h('span', { class: 'flame' }))),
-      h('div', { class: 'loadLine' }, h('b', { class: 'loadStage' }), h('span', { class: 'loadSize' }), h('b', { class: 'loadPercent' }))));
+      h('div', { class: 'loadLine' }, h('b', { class: 'loadStage' }), h('span', { class: 'loadSize' }), h('b', { class: 'loadPercent' })),
+      data.canSkip ? h('button', { class: 'btn loadSkip', type: 'button', onclick: () => ctx.emit('skipLoading') }, t('loading.skip')) : null));
   const showTip = () => {
     const key = TIPS[tipIndex % TIPS.length];
     tip.replaceChildren(h('b', null, t(key)), ' ', t(`${key}More`, { use }));

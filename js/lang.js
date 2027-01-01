@@ -26,6 +26,7 @@ const si = {
   'loading.models': 'ගම්මුයි යක්කුයි එනවා…',
   'loading.build': 'තව පොඩ්ඩයි…',
   'loading.slow': 'ඉන්ටර්නෙට් එක හෙමින්. ටිකක් ඉන්න…',
+  'loading.skip': 'නොඉඳ මෙනු එකට යන්න',
   'menu.rotate': 'ෆෝන් එක හරවන්න',
   'menu.fullscreen': 'මුළු තිරයටම',
 
@@ -262,6 +263,7 @@ const en = {
   'loading.models': 'Villagers and yakas are on their way…',
   'loading.build': 'Almost there…',
   'loading.slow': 'The internet is slow. Please wait…',
+  'loading.skip': 'Go to the menu now',
   'menu.rotate': 'Turn your phone sideways',
   'menu.fullscreen': 'Full screen',
 
