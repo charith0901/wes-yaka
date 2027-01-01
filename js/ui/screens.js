@@ -114,7 +114,7 @@ export function settingsPanel(ctx, close) {
 export function helpPanel(ctx, close) {
   const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
   const guide = [
-    ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'],
+    ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'], ['torch', 'torch', 'help.torch'],
     ['throw', 'throw', 'help.throw'], ['free', 'free', 'help.free'], ['escape', 'cellar', 'help.escape'],
     ['move', 'run', ctx.touch ? 'help.move' : 'help.moveKeys', ctx.touch ? 'thumbMove' : 'keysMove'],
     ['look', 'eye', ctx.touch ? 'help.look' : 'help.lookMouse', ctx.touch ? 'thumbLook' : 'mouseLook']
@@ -144,7 +144,7 @@ const SPLASH = ['images/splash/night.webp', 'images/splash/yaka.webp'].map((src)
   image.src = src;
   return image;
 });
-const TIPS = ['help.find', 'help.place', 'help.lamp', 'help.throw', 'help.free', 'help.escape'];
+const TIPS = ['help.find', 'help.place', 'help.lamp', 'help.torch', 'help.throw', 'help.free', 'help.escape'];
 const TIP_TIME = 9000;
 const STAGES = { house: 'loading.house', models: 'loading.models', build: 'loading.build', ready: 'loading.build' };
 const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
@@ -262,6 +262,8 @@ export function revealScreen(ctx, { isYaka, yakaType, role, look }) {
       h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
 }
 
+const CAUGHT = new Set(['attic', 'firefly']);
+
 export function resultScreen(ctx, { winner, reason, players = [], online }) {
   const yakaWon = winner === 'yaka';
   const yaka = players.find((player) => player.isYaka);
@@ -270,7 +272,7 @@ export function resultScreen(ctx, { winner, reason, players = [], online }) {
   return h('div', { class: `screen result ${yakaWon ? 'yakaWon' : ''}` },
     h('div', null, h('h1', null, t(yakaWon ? 'result.yaka' : 'result.villagers')), h('p', null, why)),
     h('div', { class: 'lineup' }, ...players.map((player) => {
-      const out = !player.isYaka && player.status !== 'cellar';
+      const out = !player.isYaka && (yakaWon ? player.status !== 'cellar' : CAUGHT.has(player.status));
       return h('div', { class: player.isYaka ? 'yaka' : out ? 'out' : '' },
         pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role, player.look)),
         h('span', null, player.name),

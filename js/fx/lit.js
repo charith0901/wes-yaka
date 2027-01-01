@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 export const LAMP_LIGHTS = 3;
+export const HAND_TORCHES = 2;
+
+const vectors = (count) => ({ value: Array.from({ length: count }, () => new THREE.Vector3()) });
 
 export const litUniforms = {
   lampLow: { value: Array.from({ length: LAMP_LIGHTS }, () => new THREE.Vector3()) },
@@ -11,7 +14,15 @@ export const litUniforms = {
   houseLow: { value: new THREE.Vector3() },
   houseHigh: { value: new THREE.Vector3() },
   courtyard: { value: new THREE.Vector4() },
-  roomLift: { value: 1.5 },
+  roomLift: { value: 0.4 },
+  gallery: { value: new THREE.Vector4() },
+  ownTorch: { value: 0 },
+  torchAt: vectors(HAND_TORCHES),
+  torchAim: vectors(HAND_TORCHES),
+  torchLow: vectors(HAND_TORCHES),
+  torchHigh: vectors(HAND_TORCHES),
+  torchPower: { value: new Array(HAND_TORCHES).fill(0) },
+  torchOutside: { value: new Array(HAND_TORCHES).fill(0) },
   cellarLift: { value: new THREE.Color(2.9, 2.45, 1.95) },
 };
 
@@ -26,6 +37,14 @@ uniform vec3 houseHigh;
 uniform vec4 courtyard;
 uniform float roomLift;
 uniform vec3 cellarLift;
+uniform vec4 gallery;
+uniform float ownTorch;
+uniform vec3 torchAt[ ${HAND_TORCHES} ];
+uniform vec3 torchAim[ ${HAND_TORCHES} ];
+uniform vec3 torchLow[ ${HAND_TORCHES} ];
+uniform vec3 torchHigh[ ${HAND_TORCHES} ];
+uniform float torchPower[ ${HAND_TORCHES} ];
+uniform float torchOutside[ ${HAND_TORCHES} ];
 float lampReach( vec3 low, vec3 high, vec3 point ) {
   vec3 outside = max( max( low - point, point - high ), 0.0 );
   return 1.0 - smoothstep( 0.0, 0.13, length( outside ) );
@@ -33,7 +52,28 @@ float lampReach( vec3 low, vec3 high, vec3 point ) {
 vec3 darkLift( vec3 point ) {
   float open = step( courtyard.x, point.x ) * step( point.x, courtyard.z ) * step( courtyard.y, point.z ) * step( point.z, courtyard.w );
   float room = lampReach( houseLow, houseHigh, point ) * ( 1.0 - open );
-  return mix( mix( vec3( 1.0 ), vec3( roomLift ), room ), cellarLift, smoothstep( -0.1, -1.4, point.y ) );
+  float porch = step( gallery.x, point.x ) * step( point.x, gallery.z ) * step( gallery.y, point.z ) * step( point.z, gallery.w ) * step( point.y, 3.45 );
+  return mix( mix( vec3( 1.0 ), vec3( mix( roomLift, 1.05, porch ) ), room ), cellarLift, smoothstep( -0.1, -1.4, point.y ) );
+}
+vec3 torchLight( vec3 point, vec3 viewNormal, vec3 toEye, float eyeDistance ) {
+  const vec3 warm = vec3( 1.0, 0.86, 0.62 );
+  vec3 sum = vec3( 0.0 );
+  if ( ownTorch > 0.0 ) {
+    float ahead = toEye.z;
+    float beam = 0.3 * smoothstep( 0.72, 0.93, ahead ) + 0.7 * smoothstep( 0.87, 0.97, ahead );
+    sum += warm * ownTorch * beam * ( 0.25 + 0.75 * saturate( dot( viewNormal, toEye ) ) ) * 2.1 / ( 1.0 + eyeDistance * eyeDistance * 0.045 );
+  }
+  for ( int i = 0; i < ${HAND_TORCHES}; i ++ ) {
+    if ( torchPower[ i ] <= 0.0 ) continue;
+    vec3 away = point - torchAt[ i ];
+    float far = length( away );
+    away /= max( far, 0.001 );
+    float beam = smoothstep( 0.86, 0.97, dot( away, torchAim[ i ] ) );
+    float reach = lampReach( torchLow[ i ], torchHigh[ i ], point ) * ( 1.0 - torchOutside[ i ] * lampReach( houseLow, houseHigh, point ) );
+    float facing = 0.2 + 0.8 * saturate( dot( viewNormal, - ( viewMatrix * vec4( away, 0.0 ) ).xyz ) );
+    sum += warm * torchPower[ i ] * beam * reach * facing * 1.9 / ( 1.0 + far * far * 0.05 );
+  }
+  return sum;
 }
 void main() {`;
 
@@ -58,6 +98,7 @@ irradiance *= lift;
 float eyeDistance = length( vViewPosition );
 float eyeFacing = 0.35 + 0.65 * saturate( dot( normal, vViewPosition / eyeDistance ) );
 reflectedLight.directDiffuse += eyeGlow * lift * diffuseColor.rgb * eyeFacing / ( 1.0 + eyeDistance * eyeDistance * 0.16 );
+reflectedLight.directDiffuse += torchLight( litPoint, normal, vViewPosition / eyeDistance, eyeDistance ) * diffuseColor.rgb;
 `;
 
 const wetNormal = `

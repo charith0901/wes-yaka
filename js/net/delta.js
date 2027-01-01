@@ -1,4 +1,4 @@
-const PASSING = ['items', 'doors', 'events'];
+const PASSING = ['items', 'doors', 'opened', 'events'];
 
 const difference = (known, value, skipped = []) => {
   const changed = {};
@@ -40,6 +40,7 @@ export class ViewWriter {
     if (inner.gone.length) out.mg = inner.gone;
     if (view.items) out.items = view.items;
     if (view.doors) out.doors = view.doors;
+    if (view.opened) out.opened = view.opened;
     if (view.events.length) out.events = view.events;
     return out;
   }
@@ -57,6 +58,7 @@ export class ViewReader {
     const view = { ...this.view, me: { ...this.me }, events: message.events || [] };
     if (message.items) view.items = message.items;
     if (message.doors) view.doors = message.doors;
+    if (message.opened) view.opened = message.opened;
     return view;
   }
 }

@@ -24,6 +24,9 @@ const glyphs = {
   door: '<path d="M10 5h28v38H10z"/><path d="M15 10h7v12h-7zM26 10h7v12h-7zM15 27h7v12h-7zM26 27h7v12h-7z" class="hole"/>',
   doorOpen: '<path d="M8 5h32v38h-4V9H8z"/><path d="M8 9l18 5v32L8 43z"/><circle cx="21" cy="29" r="2.2" class="hole"/>',
   lamp: '<path d="M24 3c7 8 7 15 0 18-7-3-7-10 0-18z" class="flame"/><path d="M6 24h36c-1 8-7 12-14 12v3h7v5H13v-5h7v-3C13 36 7 32 6 24z"/>',
+  torch: '<path d="M17 17l14 14-4 2-14 14-9-9 14-14z" transform="translate(-1 -3)"/><path d="M18 13l17 17 4-8-13-13z"/><path d="M33 8l5-6M39 14l7-4M28 5l1-4" class="line"/>',
+  flicker: '<path d="M24 4c7 8 7 14 0 17-7-3-7-9 0-17z" class="flame" opacity=".55"/><path d="M8 27h32c-1 7-6 11-12 11v3h6v4H14v-4h6v-3C14 38 9 34 8 27z"/><path d="M5 4l38 38" class="line thick"/>',
+  smoke: '<path d="M12 39C3 39 2 27 11 26 8 15 22 9 27 17c7-5 16 2 12 10 9 2 7 12-1 12z"/><path d="M14 31c4-4 8-4 11 0M25 27c3-3 6-3 9 0" class="holeLine"/>',
   lock: '<path d="M14 21v-6c0-13 20-13 20 0v6" class="line thick"/><path d="M9 21h30v22H9z"/><path d="M22 28h4v8h-4z" class="hole"/>',
   free: '<path d="M14 21v-7c0-12 17-13 20-3" class="line thick"/><path d="M9 21h30v22H9z"/><path d="M22 28h4v8h-4z" class="hole"/>',
   climb: '<path d="M33 3v42" class="line"/><circle cx="17" cy="11" r="5"/><path d="M31 14l-12 6-2 12 8 3-1 9M19 21l12 6" class="line thick"/>',
@@ -58,7 +61,7 @@ const glyphs = {
 };
 
 const aliases = {
-  take: 'use', open: 'door', close: 'doorOpen', light: 'lamp', catch: 'use', foundMask: 'change',
+  take: 'use', open: 'door', close: 'doorOpen', light: 'lamp', snuff: 'flicker', catch: 'use', foundMask: 'change',
   attic: 'lock', store: 'lock', gone: 'close', human: 'person'
 };
 

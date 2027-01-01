@@ -113,6 +113,14 @@ const recipes = {
   night_owl: { gain: 0.34, far: 9, variants: 3, make: owl },
   night_cricket: { gain: 0.18, far: 7, variants: 4, make: crickets },
   night_firefly: { gain: 0.09, far: 5, variants: 3, make: glimmer },
+  mask_chime: {
+    gain: 0.75, far: 6, make: (seed) => layer(2.4, [burst(0.02, seed, 'high', 3000, 0.7, decay(0.0005, 0.004)), 0, 0.2],
+      ...[[784, 0], [1047, 0.13], [1319, 0.26], [1568, 0.44]].map(([pitch, at]) => [modes(1.9, pitch, [[1, 1, 0.45], [2.01, 0.3, 0.22], [3.9, 0.12, 0.1]]), at, 0.6]))
+  },
+  open_cupboard: { gain: 0.5, make: (seed) => layer(0.9, [knock(430, 0.025), 0, 0.7], [creak(0.7, seed, 40, 120, [[620, 1], [1250, 0.7]]), 0.06, 0.8], [knock(260, 0.04), 0.62, 0.4]) },
+  open_chest: { gain: 0.55, make: (seed) => layer(1, [knock(560, 0.018), 0, 0.7], [creak(0.6, seed, 28, 80, [[380, 1], [860, 0.7]]), 0.08, 0.9], [thud(110, 0.06), 0.64, 0.7]) },
+  open_drawer: { gain: 0.45, make: (seed) => layer(0.6, [burst(0.4, seed, 'band', (time) => 500 + 900 * time, 1.1, swell(0.4, 0.5, 1.2)), 0, 0.9], [knock(300, 0.03), 0.36, 0.8]) },
+  open_curtain: { gain: 0.4, make: (seed) => layer(0.6, [burst(0.45, seed, 'band', 2200, 0.8, swell(0.45, 0.35, 1.4)), 0, 0.8], [crackle(0.4, seed + 1, 9, 2200, 4200), 0.02, 0.3]) },
   creak: { gain: 0.35, variants: 3, make: (seed) => creak(0.9 + (seed % 3) * 0.25, seed, 24, 95, [[430 + (seed % 3) * 60, 1], [910, 0.7], [1740, 0.4]]) },
   door_open: { gain: 0.6, make: (seed) => layer(1.15, [knock(310, 0.03), 0, 0.7], [knock(180, 0.05), 0.07, 0.8], [creak(0.95, seed, 30, 130, [[480, 1], [1050, 0.8], [1900, 0.4]]), 0.12, 0.9]) },
   door_close: { gain: 0.65, make: (seed) => layer(0.9, [creak(0.36, seed, 60, 120, [[520, 1], [1100, 0.6]]), 0, 0.5], [thud(84, 0.09), 0.36, 1], [knock(210, 0.05), 0.365, 0.6], [knock(420, 0.02), 0.47, 0.4]) },
@@ -122,6 +130,9 @@ const recipes = {
   },
   lamp_on: { gain: 0.45, make: (seed) => layer(0.95, [burst(0.13, seed, 'band', 3600, 1.4, swell(0.13, 0.3, 1)), 0, 0.7], [burst(0.75, seed + 1, 'low', (time) => 380 + 900 * Math.exp(-time / 0.12), 0.8, swell(0.75, 0.16, 1.5)), 0.13, 1], [crackle(0.6, seed + 2, 7, 1800, 4200), 0.2, 0.14]) },
   lamp_off: { gain: 0.4, make: (seed) => layer(0.6, [burst(0.3, seed, 'band', (time) => 900 - 1800 * time, 0.8, swell(0.3, 0.2, 1.4)), 0, 1], [burst(0.4, seed + 1, 'high', 4200, 0.7, decay(0.05, 0.08)), 0.16, 0.25]) },
+  torch: { gain: 0.3, make: () => layer(0.16, [knock(1500, 0.008), 0, 1], [knock(2300, 0.006), 0.045, 0.6]) },
+  flicker: { gain: 0.6, far: 4, make: (seed) => layer(1.5, [crackle(1.2, seed, 46, 700, 3200), 0, 0.6], [shape(tone(1.4, (time) => 220 - 90 * time), swell(1.4, 0.6, 1.3)), 0, 0.25], [burst(0.3, seed + 1, 'band', (time) => 900 - 1800 * time, 0.8, swell(0.3, 0.2, 1.4)), 1.1, 0.7]) },
+  smoke: { gain: 0.75, far: 4, make: (seed) => layer(1.9, [thud(70, 0.1), 0, 0.8], [burst(1.8, seed, 'low', (time) => 260 + 1100 * Math.exp(-time / 0.3), 0.8, swell(1.8, 0.1, 1.5)), 0, 1]) },
   pick: { gain: 0.4, make: (seed) => layer(0.3, [burst(0.14, seed, 'band', 1900, 0.9, swell(0.14, 0.4, 1.5)), 0, 0.4], [knock(520, 0.022), 0.07, 0.8], [knock(780, 0.02), 0.13, 0.5]) },
   drop: { gain: 0.45, make: (seed) => layer(0.4, [knock(240, 0.04), 0, 1], [thud(105, 0.05), 0, 0.7], [knock(290, 0.03), 0.12, 0.4], [burst(0.08, seed, 'low', 1500, 0.7, decay(0.002, 0.02)), 0, 0.3]) },
   mask_place: {

@@ -100,7 +100,7 @@ export class Runner {
       return;
     }
     this.away.delete(id);
-    player.seen = { items: 0, doors: 0 };
+    player.seen = { items: 0, doors: 0, containers: 0 };
     player.inbox = [];
   }
 }
