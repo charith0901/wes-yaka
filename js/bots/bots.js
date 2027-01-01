@@ -1,4 +1,6 @@
 import { layout } from '../world/layout.js';
+import { containerById, containers } from '../world/containers.js';
+import { reachPoint } from '../core/hiding.js';
 import { RULES } from '../core/rules.js';
 import { canSee, findPath, isFree, randomNode, roomAt } from '../core/nav.js';
 
@@ -8,6 +10,7 @@ const lampByRoom = Object.fromEntries(layout.lamps.map((l) => [l.room, l]));
 const yawTo = (from, to) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const searchSpots = layout.maskSpots.map((s) => ({ id: s.id, x: s.x, y: s.y - (s.y > 3.5 ? s.y - 3.6 : s.y), z: s.z }));
+const lookPlaces = [...searchSpots, ...containers.map((c) => ({ id: c.id, container: c.id, ...c.stand }))];
 
 class Brain {
   constructor(id, random) {
@@ -318,13 +321,15 @@ export class Bots {
       const d = flat(item, p) * (mask ? 0.6 : 1.4);
       if (d > (mask ? 3 : 7) || d >= bestD) continue;
       if (mask && !this.notices(brain, item)) continue;
-      if (flat(item, p) > 1.8 && !canSee(p, { x: item.x, y: item.y - 0.9, z: item.z }, m.doors)) continue;
+      const shown = reachPoint(item);
+      if (flat(shown, p) > 1.8 && !canSee(p, { x: shown.x, y: shown.y - 0.9, z: shown.z }, m.doors)) continue;
       best = item;
       bestD = d;
     }
     if (!best) return false;
-    if (flat(best, p) < 1.75 && m.canReach(p, best)) {
-      p.yaw = yawTo(p, best);
+    const at = reachPoint(best);
+    if (flat(at, p) < 1.75 && m.canReach(p, at)) {
+      p.yaw = yawTo(p, at);
       m.take(p, best);
       brain.pauseUntil = m.now + 0.4 + this.random() * 0.5;
       if (best.kind === 'mask' && this.random() < 0.5) m.command(p.id, { name: 'chat', id: 'foundMask' });
@@ -338,7 +343,7 @@ export class Bots {
       brain.ignored.set(best.id, m.now + 30);
       return false;
     }
-    this.go(brain, p, { x: best.x, y: p.y, z: best.z }, 1.2);
+    this.go(brain, p, { x: at.x, y: p.y, z: at.z }, 1.2);
     return true;
   }
 
@@ -443,6 +448,7 @@ export class Bots {
     const m = this.match;
     if (brain.task === 'search' && brain.goal) {
       if (brain.path) return;
+      if (this.openGoal(brain, p)) return;
       if (flat(p, brain.goal) < 3) brain.visited.set(brain.goalId, m.now);
       else brain.visited.set(brain.goalId, m.now - 200);
       brain.pauseUntil = m.now + 2.5 + this.random() * 4;
@@ -452,7 +458,8 @@ export class Bots {
     }
     let best = null;
     let bestScore = Infinity;
-    for (const s of searchSpots) {
+    for (const s of lookPlaces) {
+      if (s.container && m.containers[s.container].open) continue;
       const last = brain.visited.get(s.id);
       const score = flat(p, s) * 0.7 + Math.abs(p.y - s.y) * 3 + this.random() * 14 + (last === undefined ? 0 : Math.max(0, 260 - (m.now - last)) * 0.4);
       if (score < bestScore) {
@@ -462,7 +469,23 @@ export class Bots {
     }
     brain.task = 'search';
     brain.goalId = best.id;
-    this.go(brain, p, best, 1.5, brain.fear, true);
+    this.go(brain, p, best, best.container ? 0.6 : 1.5, brain.fear, true);
+  }
+
+  openGoal(brain, p) {
+    const m = this.match;
+    const state = m.containers[brain.goalId];
+    if (!state || state.open) return false;
+    const { front } = containerById[brain.goalId];
+    if (flat(p, front) > RULES.reach || Math.abs(front.y - p.y) > 1.6 || !m.canReach(p, front)) return false;
+    p.yaw = yawTo(p, front);
+    const before = new Set(m.items.keys());
+    m.openContainer(p, brain.goalId);
+    for (const id of m.items.keys()) if (!before.has(id)) brain.noticed.set(id, m.now + 0.6);
+    brain.visited.set(brain.goalId, m.now);
+    brain.task = null;
+    brain.pauseUntil = m.now + 0.9 + this.random();
+    return true;
   }
 
   thinkYaka(brain, p) {
