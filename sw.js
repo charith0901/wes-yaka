@@ -1,7 +1,8 @@
-const CACHE = 'wes-yaka-697ab5b7e6';
+const CACHE = 'wes-yaka-144ade2c54';
 const PATIENCE = 4000;
 const FILES = [
   './',
+  './audio/voice/lines-en.bin',
   './audio/voice/lines-si.bin',
   './audio/voice/lines.json',
   './audio/voice/voices.json',
@@ -23,6 +24,7 @@ const FILES = [
   './images/guide/move.webp',
   './images/guide/place.webp',
   './images/guide/throw.webp',
+  './images/guide/torch.webp',
   './images/splash/night.webp',
   './images/splash/yaka.webp',
   './index.html',
@@ -73,6 +75,7 @@ const FILES = [
   './js/fx/quality.js',
   './js/fx/rain.js',
   './js/fx/sky.js',
+  './js/fx/torches.js',
   './js/lang.js',
   './js/main.js',
   './js/net/guest.js',
@@ -105,6 +108,17 @@ const FILES = [
   './js/world/structure.js',
   './js/world/yard.js',
   './manifest.webmanifest',
+  './models/achchi.glb',
+  './models/adura.glb',
+  './models/drummer.glb',
+  './models/fisher.glb',
+  './models/madinna.glb',
+  './models/mahasona.glb',
+  './models/masks.glb',
+  './models/mohini.glb',
+  './models/props.glb',
+  './models/riri.glb',
+  './models/tuk.glb',
   './vendor/peerjs.min.js',
   './vendor/three.core.js',
   './vendor/three.module.js',
@@ -160,6 +174,5 @@ const answer = async (request) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
-  if (new URL(request.url).pathname.endsWith('.glb')) return;
   event.respondWith(answer(request));
 });

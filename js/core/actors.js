@@ -128,7 +128,7 @@ export class Actors {
     for (const { state, character } of this.list.values()) {
       if (!state?.torch) continue;
       const { position, rotation } = character.group;
-      list.push({ x: position.x, y: position.y + 1.1, z: position.z, yaw: rotation.y, pitch: state.pitch });
+      list.push({ x: position.x, y: position.y + 0.86, z: position.z, yaw: rotation.y, pitch: state.pitch });
     }
     return list;
   }

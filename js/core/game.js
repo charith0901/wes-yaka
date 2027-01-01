@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { layout } from '../world/layout.js';
-import { floorAt, move, prepareNavigation, roomAt } from './nav.js';
+import { floorAt, move, prepareNavigation, roomAt, sightBlock } from './nav.js';
 import { RULES } from './rules.js';
 import { Actors } from './actors.js';
 import { Input } from './input.js';
 import {
+  BEAM_LENGTH,
   configureRenderer,
   createFramePacer,
   createFx,
@@ -568,7 +569,7 @@ export class Game {
       lampsLit: view.lamps,
       clouds: view.clouds,
       torch: view.me.torch,
-      torches: this.actors.torches().map((torch) => ({ ...torch, room: roomAt(torch.x, torch.y - 1.1, torch.z) })),
+      torches: this.torches(),
       flicker: this.flicker && this.flicker.until > this.time ? this.flicker : null,
       nightSight: view.me.form === 'yaka',
     };
@@ -577,6 +578,15 @@ export class Game {
     }
     this.world.update(dt, scene);
     this.fx.update(dt, scene);
+  }
+
+  torches() {
+    return this.actors.torches().map((torch) => {
+      const { x, y, z, yaw, pitch } = torch;
+      const length = BEAM_LENGTH * Math.cos(pitch);
+      const end = { x: x - Math.sin(yaw) * length, y: y + Math.sin(pitch) * BEAM_LENGTH, z: z - Math.cos(yaw) * length };
+      return { ...torch, room: roomAt(x, y - 0.86, z), reach: sightBlock(torch, end, this.doors, false) ?? 1 };
+    });
   }
 
   updateSound(dt) {

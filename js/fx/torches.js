@@ -2,32 +2,31 @@ import * as THREE from 'three';
 import { HAND_TORCHES, litUniforms } from './lit.js';
 
 const CAPACITY = 8;
-const LENGTH = 4.6;
+export const BEAM_LENGTH = 4.6;
 const SPREAD = 1.5;
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
 const beamVertex = `
 varying vec3 vRest;
-varying vec3 vNormal2;
 varying vec3 vEye;
 void main() {
   vRest = position;
   vec4 view = modelViewMatrix * vec4( position, 1.0 );
-  vNormal2 = normalize( normalMatrix * normal );
   vEye = - view.xyz;
   gl_Position = projectionMatrix * view;
 }`;
 
 const beamFragment = `
 uniform float power;
+uniform mat3 normalMatrix;
 varying vec3 vRest;
-varying vec3 vNormal2;
 varying vec3 vEye;
 void main() {
-  float along = clamp( - vRest.z / ${LENGTH.toFixed(1)}, 0.0, 1.0 );
-  float soft = pow( abs( dot( normalize( vNormal2 ), normalize( vEye ) ) ), 1.6 );
+  float along = clamp( - vRest.z / ${BEAM_LENGTH.toFixed(1)}, 0.0, 1.0 );
+  vec3 side = normalize( normalMatrix * vec3( normalize( vRest.xy ), 0.31 ) );
+  float soft = pow( abs( dot( side, normalize( vEye ) ) ), 3.4 );
   float near = smoothstep( 0.3, 1.6, length( vEye ) );
-  gl_FragColor = vec4( vec3( 1.0, 0.86, 0.6 ) * soft * near * pow( 1.0 - along, 2.0 ) * 0.2 * power, 1.0 );
+  gl_FragColor = vec4( vec3( 1.0, 0.86, 0.6 ) * soft * near * pow( 1.0 - along, 2.0 ) * 0.24 * power, 1.0 );
   #include <colorspace_fragment>
 }`;
 
@@ -64,7 +63,7 @@ const glowing = (vertexShader, fragmentShader, uniforms) => new THREE.ShaderMate
 
 export function createTorches(rooms) {
   const group = new THREE.Group();
-  const cone = new THREE.CylinderGeometry(0.05, SPREAD, LENGTH, 18, 1, true).translate(0, -LENGTH / 2, 0).rotateX(Math.PI / 2);
+  const cone = new THREE.CylinderGeometry(0.05, SPREAD, BEAM_LENGTH, 24, 1, true).translate(0, -BEAM_LENGTH / 2, 0).rotateX(Math.PI / 2);
   const quad = new THREE.PlaneGeometry(2, 2);
   const tube = new THREE.CylinderGeometry(0.035, 0.024, 0.2, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.1);
   const metal = new THREE.MeshLambertMaterial({ color: 0x8c8f96 });
@@ -80,7 +79,7 @@ export function createTorches(rooms) {
     node.add(beam, glare, new THREE.Mesh(tube, metal));
     node.visible = false;
     group.add(node);
-    return { node, uniforms, direction: new THREE.Vector3() };
+    return { node, beam, uniforms, direction: new THREE.Vector3() };
   });
 
   function light(index, torch, slot) {
@@ -114,9 +113,10 @@ export function createTorches(rooms) {
         if (!torch) return;
         const level = Math.cos(torch.pitch);
         slot.direction.set(-Math.sin(torch.yaw) * level, Math.sin(torch.pitch), -Math.cos(torch.yaw) * level);
-        slot.node.position.set(torch.x + Math.cos(torch.yaw) * 0.27, torch.y, torch.z - Math.sin(torch.yaw) * 0.27).addScaledVector(slot.direction, 0.34);
+        slot.node.position.set(torch.x + Math.cos(torch.yaw) * 0.27, torch.y, torch.z - Math.sin(torch.yaw) * 0.27).addScaledVector(slot.direction, 0.16);
         slot.node.quaternion.setFromUnitVectors(FORWARD, slot.direction);
         const facing = Math.max(0, toEye.copy(eye).sub(slot.node.position).normalize().dot(slot.direction));
+        slot.beam.scale.setScalar(Math.max(0.12, torch.reach));
         slot.uniforms.power.value = torch.power;
         slot.uniforms.size.value = 0.16 + 0.75 * facing ** 5;
       });

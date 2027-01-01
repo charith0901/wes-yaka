@@ -8,6 +8,7 @@ import { buildRoofMap, createRain } from './rain.js';
 import { createSky } from './sky.js';
 import { createTorches } from './torches.js';
 
+export { BEAM_LENGTH } from './torches.js';
 export { createFramePacer, createQualityScaler } from './quality.js';
 export { adoptLit, configureRenderer, lit };
 
