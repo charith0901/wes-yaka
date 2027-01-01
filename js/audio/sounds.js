@@ -122,6 +122,9 @@ const recipes = {
   },
   lamp_on: { gain: 0.45, make: (seed) => layer(0.95, [burst(0.13, seed, 'band', 3600, 1.4, swell(0.13, 0.3, 1)), 0, 0.7], [burst(0.75, seed + 1, 'low', (time) => 380 + 900 * Math.exp(-time / 0.12), 0.8, swell(0.75, 0.16, 1.5)), 0.13, 1], [crackle(0.6, seed + 2, 7, 1800, 4200), 0.2, 0.14]) },
   lamp_off: { gain: 0.4, make: (seed) => layer(0.6, [burst(0.3, seed, 'band', (time) => 900 - 1800 * time, 0.8, swell(0.3, 0.2, 1.4)), 0, 1], [burst(0.4, seed + 1, 'high', 4200, 0.7, decay(0.05, 0.08)), 0.16, 0.25]) },
+  torch: { gain: 0.3, make: () => layer(0.16, [knock(1500, 0.008), 0, 1], [knock(2300, 0.006), 0.045, 0.6]) },
+  flicker: { gain: 0.6, far: 4, make: (seed) => layer(1.5, [crackle(1.2, seed, 46, 700, 3200), 0, 0.6], [shape(tone(1.4, (time) => 220 - 90 * time), swell(1.4, 0.6, 1.3)), 0, 0.25], [burst(0.3, seed + 1, 'band', (time) => 900 - 1800 * time, 0.8, swell(0.3, 0.2, 1.4)), 1.1, 0.7]) },
+  smoke: { gain: 0.75, far: 4, make: (seed) => layer(1.9, [thud(70, 0.1), 0, 0.8], [burst(1.8, seed, 'low', (time) => 260 + 1100 * Math.exp(-time / 0.3), 0.8, swell(1.8, 0.1, 1.5)), 0, 1]) },
   pick: { gain: 0.4, make: (seed) => layer(0.3, [burst(0.14, seed, 'band', 1900, 0.9, swell(0.14, 0.4, 1.5)), 0, 0.4], [knock(520, 0.022), 0.07, 0.8], [knock(780, 0.02), 0.13, 0.5]) },
   drop: { gain: 0.45, make: (seed) => layer(0.4, [knock(240, 0.04), 0, 1], [thud(105, 0.05), 0, 0.7], [knock(290, 0.03), 0.12, 0.4], [burst(0.08, seed, 'low', 1500, 0.7, decay(0.002, 0.02)), 0, 0.3]) },
   mask_place: {

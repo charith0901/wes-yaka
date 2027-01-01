@@ -115,7 +115,7 @@ On some mobile networks friends may fail to join. If that happens, get an accoun
 
 ### Desktop keys
 
-W A S D move, Shift run, mouse look, E or left click use, F or right click throw, Q ability, R change form, G put down, C quick chat, V microphone, P pause, 1 to 3 choose an item.
+W A S D move, Shift run, mouse look, E or left click use, F or right click throw, Q ability, R change form, G put down, T torch, C quick chat, V microphone, P pause, 1 to 3 choose an item.
 
 ### Libraries
 

@@ -66,6 +66,7 @@ export const BURSTS = {
   net: [smoke([0.55, 0.55, 0.5], { count: 6, speed: 0.8, rise: 0.2, size: [0.2, 0.6], life: 0.6, alpha: 0.35, spread: 0.3 })],
   firefly: [spark([0.9, 1.8, 0.4], { count: 28, speed: 1, rise: 1.2, size: [0.09, 0.03], life: 2.2, alpha: 1, spread: 0.3 })],
   drum: [spark([1.5, 0.9, 0.3], { count: 10, speed: 1.8, rise: 0.2, size: [0.06, 0.02], life: 0.6, alpha: 0.8, spread: 0.2 })],
+  shroud: [smoke([0.2, 0.04, 0.045], { count: 5, speed: 0.35, rise: 0.12, size: [1.3, 2.9], life: 1.5, alpha: 0.95, spread: 1.7 })],
   wisp: [smoke([0.24, 0.24, 0.26], { count: 1, speed: 0.05, rise: 0.4, size: [0.05, 0.34], life: 2.2, alpha: 0.2, spread: 0.01 })],
   hearth: [
     smoke([0.2, 0.19, 0.2], { count: 1, speed: 0.1, rise: 0.6, size: [0.25, 1.2], life: 3.6, alpha: 0.24, spread: 0.12 }),

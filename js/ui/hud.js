@@ -5,7 +5,7 @@ import { maskFace, portrait } from './faces.js';
 import { createMap } from './map.js';
 
 export const CHAT = ['come', 'foundMask', 'run', 'thatIsYaka', 'notMe', 'saveMe'];
-const KEY_CAPS = { use: 'E', throw: 'F', ability: 'Q', change: 'R', drop: 'G', run: '⇧', chat: 'C', voice: 'V', pause: 'P' };
+const KEY_CAPS = { use: 'E', throw: 'F', ability: 'Q', change: 'R', drop: 'G', torch: 'T', run: '⇧', chat: 'C', voice: 'V', pause: 'P' };
 const PETALS = 16;
 const RING = 138;
 const RUN_PULL = 1.25;
@@ -53,6 +53,7 @@ export function createHud(ctx) {
   };
 
   const edge = h('div', { class: 'edge' });
+  const haze = h('div', { class: 'haze' });
   const pause = small('pause', () => ctx.setPause(true));
   const mic = small('voice', () => ctx.emit('voice', { on: !seen.get('voiceOn') }), 'micOff');
   const time = h('div', { class: 'time' });
@@ -77,6 +78,7 @@ export function createHud(ctx) {
   const petals = [...ability.querySelectorAll('.petals path')];
   const change = act('change', 'changeBtn');
   const run = act('run', 'runBtn');
+  const torch = act('torch', 'torchBtn');
   const voteBody = h('div', { class: 'voteBody' });
   const voteChat = small('chat', () => ctx.toggleWheel());
   const voteSaid = h('div', { class: 'said' });
@@ -85,11 +87,11 @@ export function createHud(ctx) {
   const map = createMap(ctx);
 
   const node = h('div', { class: 'hud', hidden: true },
-    edge, aim, prompt, stateBox, stick,
+    haze, edge, aim, prompt, stateBox, stick,
     h('div', { class: 'topLeft' }, pause, mic),
     h('div', { class: 'topMid' }, time, sockets),
     h('div', { class: 'topRight' }, crew, chatButton),
-    map.button, said, hits, bag, run, use, throwing, ability, change, map.sheet);
+    map.button, said, hits, bag, run, use, throwing, ability, change, torch, map.sheet);
 
   const restStick = () => {
     stick.classList.add('idle');
@@ -145,6 +147,16 @@ export function createHud(ctx) {
       change.hidden = !me.isYaka;
       hits.hidden = !me.isYaka;
     }
+    const power = wild ? { riri: 'smoke', mohini: 'flicker' }[me.yakaType] : 'torch';
+    if (changed('torch', `${power}|${wild}|${me.torch}|${me.jammed}|${wild && me.dark < 1}`)) {
+      torch.classList.toggle('none', !power);
+      swap(torch, icon(power ?? 'torch'));
+      torch.classList.toggle('on', !wild && Boolean(me.torch));
+      torch.classList.toggle('off', wild ? me.dark < 1 : Boolean(me.jammed));
+      const key = `button.${power ?? 'torch'}`;
+      torch.setAttribute('aria-label', t(key));
+      torch.title = t(key);
+    }
     if (changed('canChange', Boolean(me.canChange))) change.classList.toggle('off', !me.canChange);
     if (changed('form', wild)) swap(change, icon(wild ? 'person' : 'change'));
     if (changed('hits', me.hits ?? 0)) [...hits.children].forEach((pip, index) => pip.classList.toggle('gone', index < (me.hits ?? 0)));
@@ -157,9 +169,10 @@ export function createHud(ctx) {
       const away = status !== 'free';
       hits.hidden = away || !me.isYaka;
       [use, throwing, ability, bag, run].forEach((part) => { part.hidden = away; });
+      torch.hidden = status === 'firefly' || status === 'well';
       if (away) {
         change.hidden = true;
-        [use, throwing, ability, drop, run].forEach((part) => part.release());
+        [use, throwing, ability, drop, run, torch].forEach((part) => part.release());
       } else {
         change.hidden = !me.isYaka;
       }
@@ -240,6 +253,11 @@ export function createHud(ctx) {
     if (changed('hold', hold)) ring.style.strokeDashoffset = hold;
     const danger = Math.round(clamp(view.danger ?? 0, 0, 1) * 20) / 20;
     if (changed('danger', danger)) edge.style.opacity = danger;
+    const fog = view.haze;
+    if (changed('haze', fog ? `${fog.kind}${Math.round(fog.amount * 20)}` : '')) {
+      haze.className = `haze ${fog?.kind ?? ''}`;
+      haze.style.opacity = fog ? fog.amount : 0;
+    }
     if (view.players) updateCrew(view.players);
     if (view.me) updateMe(view.me);
     map.update(view.at);
@@ -286,7 +304,7 @@ export function createHud(ctx) {
       target.setAttribute('aria-label', t(key, params));
       target.title = t(key, params);
     });
-    ['prompt', 'state', 'vote', 'items', 'masks'].forEach((key) => seen.delete(key));
+    ['prompt', 'state', 'vote', 'items', 'masks', 'torch'].forEach((key) => seen.delete(key));
     map.relabel();
   }
 
@@ -295,7 +313,7 @@ export function createHud(ctx) {
     seen.clear();
     said.replaceChildren();
     map.toggle(false);
-    [use, throwing, ability, change, drop, run].forEach((part) => part.release());
+    [use, throwing, ability, change, drop, run, torch].forEach((part) => part.release());
     update({ timeLeft: 0, me: {} });
     restStick();
   }
