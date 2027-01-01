@@ -4,13 +4,13 @@ import { Hands } from './hands.js';
 import { Firefly } from './firefly.js';
 import { createSmoke } from './effects.js';
 import { retire } from '../core/renderer.js';
-import { fetchModels, loadModel, loadModels, useModels } from './model.js';
+import { downloadModels, loadModel, loadModels, needsDownload, useModels } from './model.js';
 import { ROLE_IDS } from './villagers.js';
 import { YAKA_IDS } from './yakas.js';
 import { MASK_IDS } from './masks.js';
 import { createMask, createMaskCarving, createProp, setItemQuality } from './items.js';
 
-export { fetchModels, loadModel, loadModels, useModels };
+export { downloadModels, loadModel, loadModels, needsDownload, useModels };
 export { ROLE_IDS, YAKA_IDS, MASK_IDS, createMask, createMaskCarving, createProp };
 
 function level(quality) {
@@ -32,7 +32,7 @@ const nextFrame = () => new Promise((resolve) => {
 });
 
 // Gets everything ready that a match with these villagers can show. Any of the yakas may come, and nobody is told which.
-export async function preload({ renderer, scene, camera, roles, quality, patience, onDownload, onProgress }) {
+export async function preload({ renderer, scene, camera, roles, quality, patience, onDownload, onProgress, isCancelled = () => false }) {
   const q = level(quality);
   setItemQuality(q);
   await loadModels({ kinds: [...roles, ...YAKA_IDS, 'masks', 'props'], patience, onProgress: onDownload });
@@ -61,7 +61,7 @@ export async function preload({ renderer, scene, camera, roles, quality, patienc
   smoke.visible = true;
   holder.add(firefly.group, smoke);
   await tick();
-  await renderer.compileAsync(holder, camera, scene);
+  if (!isCancelled()) await renderer.compileAsync(holder, camera, scene);
   for (const c of characters) c.dispose();
   firefly.dispose();
   smoke.geometry.dispose();

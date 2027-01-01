@@ -295,8 +295,16 @@ async function unpackNow(kind) {
   files.delete(kind);
 }
 
-// Waits up to `patience` ms for the models of these kinds, then uses what has arrived. Files that come later are used in the next match.
-export async function loadModels({ kinds = Object.keys(FILES), patience = 60000, onProgress } = {}) {
+// True when a model still has to come from the internet.
+export async function needsDownload() {
+  if (!enabled) return false;
+  const store = await openStore();
+  const kept = new Set((await store?.keys().catch(() => []))?.map(({ url }) => url));
+  return Object.keys(FILES).some((kind) => !kept.has(urlOf(kind)));
+}
+
+// Waits until the files of these kinds are here or have failed, for at most `patience` ms.
+export async function downloadModels({ kinds = Object.keys(FILES), patience, onProgress } = {}) {
   if (!enabled) return;
   urgent = kinds;
   fetchModels();
@@ -316,12 +324,18 @@ export async function loadModels({ kinds = Object.keys(FILES), patience = 60000,
   await Promise.race([
     Promise.all(kinds.map((kind) => files.get(kind)?.done)),
     new Promise((resolve) => {
-      limit = setTimeout(resolve, patience);
+      if (patience !== undefined) limit = setTimeout(resolve, patience);
     }),
   ]);
   clearInterval(timer);
   clearTimeout(limit);
   report();
+}
+
+// Uses the models that have arrived in time. Files that come later are used in the next match.
+export async function loadModels({ kinds = Object.keys(FILES), patience = 60000, onProgress } = {}) {
+  if (!enabled) return;
+  await downloadModels({ kinds, patience, onProgress });
   await Promise.all(kinds.map(unpack));
 }
 
