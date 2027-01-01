@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-a1ad379fb6';
+const CACHE = 'wes-yaka-9e62a69b7f';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -60,6 +60,7 @@ const FILES = [
   './js/config.js',
   './js/core/actors.js',
   './js/core/game.js',
+  './js/core/hiding.js',
   './js/core/host-worker.js',
   './js/core/input.js',
   './js/core/kit.js',
@@ -99,12 +100,14 @@ const FILES = [
   './js/ui/screens.js',
   './js/ui/wheel.js',
   './js/world/builder.js',
+  './js/world/containers.js',
   './js/world/doors.js',
   './js/world/index.js',
   './js/world/layout.js',
   './js/world/materials.js',
   './js/world/merge.js',
   './js/world/props.js',
+  './js/world/storage.js',
   './js/world/structure.js',
   './js/world/yard.js',
   './manifest.webmanifest',

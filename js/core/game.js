@@ -231,6 +231,7 @@ export class Game {
     if (pending) {
       view.items ||= pending.items;
       view.doors ||= pending.doors;
+      view.opened ||= pending.opened;
       view.events = [...pending.events, ...view.events];
     }
     this.view = view;
@@ -258,6 +259,7 @@ export class Game {
     if (this.clock === null) this.clock = view.now - VIEW_DELAY;
     this.speakState(view);
     if (view.doors) this.syncDoors(view.doors);
+    if (view.opened) for (const id of view.opened) this.world.setContainer(id, true);
     if (view.items) this.syncItems(view.items);
     this.syncLamps(view.lamps);
     this.syncMasks(view.masks);
@@ -317,8 +319,10 @@ export class Game {
       present.add(item.id);
       if (this.items.has(item.id)) continue;
       const model = this.model(item.kind, item.type);
-      model.position.set(item.x, item.y + model.userData.lift - 0.04, item.z);
-      model.rotation.y = (item.id * 2.4) % 6.28;
+      const scale = item.scale || 1;
+      model.scale.multiplyScalar(scale);
+      model.position.set(item.x, item.y + (item.pitch ? 0 : model.userData.lift * scale - (item.scale ? 0 : 0.04)), item.z);
+      model.rotation.set(item.pitch || 0, item.yaw ?? (item.id * 2.4) % 6.28, 0, 'YXZ');
       model.updateMatrixWorld(true);
       model.traverse((part) => {
         part.matrixAutoUpdate = false;
