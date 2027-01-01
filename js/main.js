@@ -2,6 +2,7 @@ import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { botNames, t } from './lang.js';
 import { fetchModels } from './characters/index.js';
+import { Camp } from './core/camp.js';
 import { Game } from './core/game.js';
 import { HostSession } from './net/host.js';
 import { GuestSession, errorKey } from './net/guest.js';
@@ -12,7 +13,7 @@ const RESULT_SECONDS = 20;
 const canvas = document.getElementById('view');
 const audio = createAudio();
 
-export const live = { session: null, game: null };
+export const live = { session: null, game: null, camp: null };
 
 let lobby = null;
 let voices = new Set();
@@ -42,9 +43,15 @@ const endGame = () => {
   live.session?.voice?.setMuted(false);
 };
 
+const leaveCamp = () => {
+  live.camp?.dispose();
+  live.camp = null;
+};
+
 const toMenu = (code) => {
   attempt += 1;
   endGame();
+  leaveCamp();
   live.session?.close();
   live.session = null;
   lobby = null;
@@ -57,6 +64,11 @@ const showLobby = () => {
   if (!lobby) return;
   const { session } = live;
   ui.showScreen('lobby', { ...lobby, code: lobby.code || undefined, link: lobby.code ? linkFor(lobby.code) : undefined, isHost: session.isHost });
+  if (!live.camp) {
+    live.camp = new Camp({ canvas, ui, audio });
+    live.camp.open();
+  }
+  live.camp.setPlayers(lobby.players);
 };
 
 const returnToRoom = () => {
@@ -69,6 +81,7 @@ const returnToRoom = () => {
 const startGame = async (info) => {
   const mine = ++attempt;
   endGame();
+  leaveCamp();
   lastResult = null;
   ui.showScreen('loading', { progress: 0 });
   const game = new Game({ canvas, ui, audio, session: live.session, info, texts: t });

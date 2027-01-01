@@ -1,4 +1,5 @@
 import { clamp01, mix, smooth } from './builder.js';
+import { GESTURES } from './gestures.js';
 import { BONES } from './rig.js';
 
 const TURN = Math.PI * 2;
@@ -99,6 +100,7 @@ const ONCE = {
 };
 
 const LOOP = {
+  ...GESTURES,
   drum(t, set) {
     const l = Math.max(0, Math.sin(t * 15)) ** 2;
     const r = Math.max(0, Math.sin(t * 15 + Math.PI)) ** 2;

@@ -147,6 +147,7 @@ const recipes = {
   well_rise: { gain: 0.95, far: 7, make: (seed) => layer(2.5, [burst(1.1, seed, 'band', (time) => 350 + 900 * time, 1, swell(1.1, 0.75, 1.6)), 0, 0.7], [burst(1, seed + 1, 'band', (time) => 600 + 2600 * Math.exp(-time / 0.16), 0.8, decay(0.01, 0.2)), 0.85, 1], [shape(growl(1.5, seed, (time) => 58 + 40 * time, [[250, 1], [640, 0.8]], 17), swell(1.5, 0.35, 1.4)), 0.85, 0.9], [steps.water(seed), 1.5, 0.4], [steps.water(seed + 1), 1.8, 0.3]) },
   throw: { gain: 0.4, make: (seed) => whoosh(0.34, seed, 500, 2100) },
   clay_break: { gain: 0.8, far: 4, make: (seed) => layer(0.95, [burst(0.16, seed, 'band', 1700, 0.7, decay(0.001, 0.028)), 0, 1], [knock(340, 0.03), 0, 0.8], [crackle(0.8, seed + 1, 30, 900, 3600, 0.4), 0.01, 0.7]) },
+  campfire: { gain: 0.3, variants: 4, make: (seed) => layer(1.5, [burst(1.5, seed, 'low', 420, 0.7, swell(1.5, 0.5, 1)), 0, 0.8], [crackle(1.3, seed + 1, 11, 700, 3400), 0.05, 0.8]) },
   net: { gain: 0.6, make: (seed) => layer(0.95, [whoosh(0.5, seed, 700, 2600), 0, 1], [whoosh(0.4, seed + 1, 1500, 4000), 0.08, 0.5], [crackle(0.35, seed + 2, 12, 700, 1700), 0.5, 0.7]) },
   chilli: { gain: 0.6, make: (seed) => layer(0.9, [burst(0.2, seed, 'low', 900, 0.8, decay(0.004, 0.05)), 0, 1], [burst(0.85, seed + 1, 'high', 2600, 0.7, decay(0.03, 0.2)), 0.02, 0.6]) },
   incense: { gain: 0.45, make: (seed) => layer(1.7, [burst(1.6, seed, 'band', (time) => 500 + 300 * Math.sin(time * 3), 0.9, swell(1.6, 0.35, 1.6)), 0, 0.9], [crackle(1.4, seed + 1, 22, 1900, 4600), 0.1, 0.35]) },

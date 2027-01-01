@@ -2,10 +2,8 @@ import * as THREE from 'three';
 import { BONE_INDEX } from './rig.js';
 
 // Size in bytes and start of the SHA-1 of each models/<kind>.glb. Update both when a file changes.
+// They download in this order. The lobby needs the villagers first.
 const FILES = {
-  mahasona: [2040464, '7360f311'],
-  riri: [1762256, '5c66a0bc'],
-  mohini: [1438640, 'd439fbf1'],
   adura: [843240, '88d70275'],
   madinna: [1067060, '589fbf77'],
   drummer: [1266248, '54b4c40d'],
@@ -14,6 +12,9 @@ const FILES = {
   achchi: [1039080, '36b75632'],
   masks: [2743428, '2807dc64'],
   props: [1228796, 'abe119e1'],
+  mahasona: [2040464, '7360f311'],
+  riri: [1762256, '5c66a0bc'],
+  mohini: [1438640, 'd439fbf1'],
 };
 const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -244,6 +245,30 @@ async function build(buffer) {
   return { levels, items, map, normalMap, secondMap };
 }
 
+const unpacking = new Map();
+
+function unpack(kind) {
+  if (!unpacking.has(kind)) unpacking.set(kind, unpackNow(kind).finally(() => unpacking.delete(kind)));
+  return unpacking.get(kind);
+}
+
+async function unpackNow(kind) {
+  if (models.has(kind)) return;
+  const file = files.get(kind);
+  if (!file?.buffer) {
+    console.warn(`Using the built-in ${kind}`);
+    return;
+  }
+  try {
+    models.set(kind, await build(file.buffer));
+  } catch (error) {
+    console.warn(`Using the built-in ${kind}`, error);
+    received.delete(kind);
+    await (await openStore())?.delete(urlOf(kind));
+  }
+  files.delete(kind);
+}
+
 // Waits up to `patience` ms for the downloads, then uses what has arrived. Files that come later are used in the next match.
 export async function loadModels({ patience = 60000, onProgress } = {}) {
   if (!enabled) return;
@@ -270,22 +295,13 @@ export async function loadModels({ patience = 60000, onProgress } = {}) {
   clearInterval(timer);
   clearTimeout(limit);
   report();
-  await Promise.all(
-    Object.keys(FILES).map(async (kind) => {
-      if (models.has(kind)) return;
-      const file = files.get(kind);
-      if (!file?.buffer) {
-        console.warn(`Using the built-in ${kind}`);
-        return;
-      }
-      try {
-        models.set(kind, await build(file.buffer));
-      } catch (error) {
-        console.warn(`Using the built-in ${kind}`, error);
-        received.delete(kind);
-        await (await openStore())?.delete(urlOf(kind));
-      }
-      files.delete(kind);
-    }),
-  );
+  await Promise.all(Object.keys(FILES).map(unpack));
+}
+
+// Waits for one model only. Resolves without it when the download fails, and the built-in shape is used.
+export async function loadModel(kind) {
+  if (!enabled || models.has(kind)) return;
+  fetchModels();
+  await files.get(kind)?.done;
+  await unpack(kind);
 }
