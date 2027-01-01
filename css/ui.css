@@ -1152,6 +1152,37 @@ body {
   background: var(--lacquer) !important;
 }
 
+.act.torchBtn {
+  right: calc(var(--safe-r) + 164px);
+  bottom: calc(var(--safe-b) + 66px);
+  width: 54px;
+  height: 54px;
+}
+
+.act.torchBtn.on {
+  color: var(--ochre);
+  box-shadow: inset 0 0 0 2px var(--ochre);
+}
+
+.act.torchBtn.none {
+  display: none;
+}
+
+.haze {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.haze.smoke {
+  background: radial-gradient(ellipse at center, rgba(34, 9, 11, 0.8) 0%, rgba(20, 5, 7, 0.96) 70%);
+}
+
+.haze.chilli {
+  background: radial-gradient(ellipse at center, rgba(120, 22, 6, 0.62) 0%, rgba(70, 10, 4, 0.97) 62%);
+}
+
 .act.runBtn {
   left: calc(var(--safe-l) + 142px);
   bottom: var(--safe-b);

@@ -123,6 +123,16 @@ export class Actors {
     for (const { character } of this.list.values()) character.setQuality?.(level);
   }
 
+  torches() {
+    const list = [];
+    for (const { state, character } of this.list.values()) {
+      if (!state?.torch) continue;
+      const { position, rotation } = character.group;
+      list.push({ x: position.x, y: position.y + 1.1, z: position.z, yaw: rotation.y, pitch: state.pitch });
+    }
+    return list;
+  }
+
   positionOf(id) {
     return this.list.get(id)?.character.group.position || null;
   }

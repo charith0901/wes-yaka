@@ -20,6 +20,8 @@ export function createLighting({ scene, bounds, house, rooms, quality }) {
   litUniforms.courtyard.value.set(court.minX, court.minZ, court.maxX, court.maxZ);
   litUniforms.houseLow.value.set(house.minX, -0.3, house.minZ);
   litUniforms.houseHigh.value.set(house.maxX, 6.23, house.maxZ);
+  const porch = rooms.get('gallery');
+  litUniforms.gallery.value.set(porch.minX, porch.minZ, porch.maxX, porch.maxZ);
   const sky = new THREE.HemisphereLight(0x7f96c4, 0x3c3630, 1.25);
   const moon = new THREE.DirectionalLight(0x9db8ea, 3.4);
   const centre = new THREE.Vector3((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2);
@@ -53,6 +55,7 @@ export function createLighting({ scene, bounds, house, rooms, quality }) {
   let refresh = REFRESH[quality];
   let sinceShadow = 0;
   let gloom = 0;
+  let night = 0;
 
   function aimMoon(eye) {
     const a = Math.round(eye.dot(across) / texel) * texel;
@@ -107,8 +110,10 @@ export function createLighting({ scene, bounds, house, rooms, quality }) {
     setQuality(level) {
       refresh = REFRESH[level];
     },
-    update(dt, time, { eye, sources, blackout, flash }) {
+    update(dt, time, { eye, sources, blackout, flash, nightSight }) {
       gloom += ((blackout ? 1 : 0) - gloom) * Math.min(1, dt * 2.5);
+      night += ((nightSight ? 1 : 0) - night) * Math.min(1, dt * 3);
+      litUniforms.roomLift.value = 0.4 + gloom * 0.15 + night * 0.5;
       assign(sources, eye);
       for (const slot of lamps) {
         slot.strength = Math.min(1, slot.strength + dt * 3);

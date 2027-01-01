@@ -7,6 +7,7 @@ const round = (v) => Math.round(v * 100) / 100;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const finite = (...values) => values.every((v) => Number.isFinite(v));
 const doorOf = Object.fromEntries(layout.doors.map((d) => [d.id, d]));
+const darkRooms = new Set(layout.rooms.filter((r) => r.indoor && r.floor !== 'cellar' && r.id !== 'gallery').map((r) => r.id));
 const lampByRoom = Object.fromEntries(layout.lamps.map((l) => [l.room, l]));
 
 const facing = (p, target) => {
@@ -52,6 +53,8 @@ export class Match {
     this.shots = [];
     this.changes = [];
     this.prints = [];
+    this.clouds = [];
+    this.fading = [];
     this.respawns = [];
     this.setupWorld(players.length);
     this.setupPlayers(players);
@@ -59,7 +62,7 @@ export class Match {
 
   setupWorld(count) {
     this.doors = Object.fromEntries(layout.doors.map((d) => [d.id, { open: d.open, locked: d.locked, broken: false }]));
-    this.lamps = Object.fromEntries(layout.lamps.map((l) => [l.id, { until: 0, readyAt: 0 }]));
+    this.lamps = Object.fromEntries(layout.lamps.map((l) => [l.id, { until: 0, readyAt: 0, oil: RULES.lampSeconds }]));
     const chosen = count === 4 ? shuffle(MASKS, this.random).slice(0, 4) : MASKS;
     this.masks = MASKS.filter((id) => chosen.includes(id)).map((id) => ({ id, placed: false }));
     this.items = new Map();
@@ -133,6 +136,10 @@ export class Match {
         slowUntil: 0,
         slowBy: 1,
         stunUntil: 0,
+        blindUntil: 0,
+        torch: true,
+        jamUntil: 0,
+        stillFor: 0,
         action: null,
         actionUntil: 0,
         hold: null,
@@ -156,6 +163,7 @@ export class Match {
       catchAt: 0,
       powerAt: 0,
       powerWait: 1,
+      darkAt: 0,
     };
   }
 
@@ -333,6 +341,7 @@ export class Match {
     else if (name === 'drop') this.dropItem(p);
     else if (name === 'ability') this.ability(p);
     else if (name === 'change') this.change(p);
+    else if (name === 'torch') this.torch(p);
   }
 
   chat(p, id) {
@@ -349,6 +358,53 @@ export class Match {
   isLit(room) {
     const lamp = lampByRoom[room];
     return Boolean(lamp && this.lamps[lamp.id].until > this.now);
+  }
+
+  torchOn(p) {
+    return p.torch && p.status !== 'firefly' && p.status !== 'well' && !(this.isYaka(p) && this.yaka.form !== 'human');
+  }
+
+  isShone(p) {
+    return this.players.some((o) => {
+      if (o === p || !this.torchOn(o)) return false;
+      const d = flat(o, p);
+      return d < RULES.torch.reach && Math.abs(o.y - p.y) < 2 && (d < 0.8 || facing(o, p) > RULES.torch.cone) && canSee(o, p, this.doors) && !this.inSmoke(o, p);
+    });
+  }
+
+  isDark(p) {
+    const room = this.roomOf(p);
+    return darkRooms.has(room) && !this.isLit(room);
+  }
+
+  inSmoke(a, b) {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const length = dx * dx + dz * dz || 1;
+    return this.clouds.some((c) => {
+      if (Math.abs(c.y - a.y) > 2.5) return false;
+      const t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / length));
+      return Math.hypot(a.x + dx * t - c.x, a.z + dz * t - c.z) < RULES.smoke.radius;
+    });
+  }
+
+  isHidden(viewer, p) {
+    const d = flat(viewer, p);
+    if (viewer.blindUntil > this.now && d > RULES.sight.blind) return true;
+    if (d > RULES.smoke.sight && !(this.isMonster(viewer) && this.yaka.type === 'riri') && this.inSmoke(viewer, p)) return true;
+    if (d <= RULES.sight.still || p.status === 'firefly' || this.torchOn(p)) return false;
+    if (this.isYaka(p) && this.yaka.form !== 'human') return false;
+    if (d <= RULES.sight.dark && p.stillFor < RULES.sight.stillAfter) return false;
+    return this.isDark(p) && !this.isShone(p);
+  }
+
+  sees(viewer, p) {
+    return canSee(viewer, p, this.doors) && !this.isHidden(viewer, p);
+  }
+
+  blocksChange(p) {
+    if (this.isLit(this.roomOf(p))) return 'toast.litRoom';
+    return this.isShone(p) ? 'toast.torchOnYou' : null;
   }
 
   findCatch(p) {
@@ -436,6 +492,10 @@ export class Match {
         }
       }
     }
+    if (this.phase === 'search') {
+      const lamp = lampByRoom[this.roomOf(p)];
+      if (lamp && this.lamps[lamp.id].until > this.now) consider({ x: lamp.x, y: p.y, z: lamp.z }, 'snuff', { lamp }, RULES.reach, 0.7);
+    }
     for (const d of layout.doors) {
       const state = this.doors[d.id];
       if (d.kind === 'arch' || d.kind === 'cellar' || state.broken) continue;
@@ -459,6 +519,7 @@ export class Match {
     else if (found.verb === 'bell') this.ringBell(p);
     else if (found.verb === 'take') this.take(p, found.item);
     else if (found.verb === 'light') this.lightLamp(p, found.lamp);
+    else if (found.verb === 'snuff') this.snuffLamp(p, found.lamp);
     else if (found.verb === 'climb') this.climb(p, found.rope, found.up);
     else if (found.verb === 'open' || found.verb === 'close') this.setDoor(p, found.door, found.verb === 'open');
     else if (found.verb === 'free' && !p.hold) p.hold = { start: this.now };
@@ -530,10 +591,88 @@ export class Match {
   lightLamp(p, lamp) {
     const state = this.lamps[lamp.id];
     if (this.phase !== 'search' || state.until > this.now || state.readyAt > this.now) return;
-    state.until = this.now + RULES.lampSeconds;
+    state.until = this.now + state.oil;
     state.readyAt = state.until + RULES.lampRestSeconds;
     this.act(p, 'pick');
     this.emit('lamp_on', lamp, {}, { range: 16 });
+  }
+
+  snuffLamp(p, lamp) {
+    const state = this.lamps[lamp.id];
+    if (this.phase !== 'search' || state.until <= this.now) return;
+    this.darken(lamp, RULES.lampRelightSeconds);
+    this.act(p, 'pick');
+  }
+
+  darken(lamp, wait) {
+    const state = this.lamps[lamp.id];
+    const left = state.until - this.now;
+    const spent = left < 4;
+    state.oil = spent ? RULES.lampSeconds : left;
+    state.until = 0;
+    state.readyAt = this.now + (spent ? RULES.lampRestSeconds : wait);
+    this.emit('lamp_off', lamp, {}, { range: 14 });
+  }
+
+  torch(p) {
+    if (this.isMonster(p)) {
+      this.darkPower(p);
+      return;
+    }
+    if (this.isYaka(p) && this.yaka.form === 'changing') return;
+    if (p.jamUntil > this.now) {
+      this.emit('ui_error', null, {}, { to: p.id });
+      return;
+    }
+    p.torch = !p.torch;
+    this.emit('torch', p, {}, { range: 6 });
+  }
+
+  darkPower(p) {
+    if (p.status !== 'free' || this.yaka.darkAt > this.now) return;
+    if (this.yaka.type === 'mohini') this.flickerLights(p);
+    else if (this.yaka.type === 'riri') this.spillSmoke(p);
+  }
+
+  lightsNear(p) {
+    const near = (o) => flat(o, p) < RULES.flicker.range && Math.abs(o.y - p.y) < 3;
+    return {
+      lamps: layout.lamps.filter((l) => this.lamps[l.id].until > this.now && near({ ...l, y: l.y - 1.5 })),
+      torches: this.players.filter((o) => this.torchOn(o) && near(o)),
+    };
+  }
+
+  flickerLights(p) {
+    const { lamps, torches } = this.lightsNear(p);
+    if (!lamps.length && !torches.length) {
+      this.emit('ui_error', null, {}, { to: p.id });
+      return;
+    }
+    const half = (list) => shuffle(list, this.random).slice(0, Math.ceil(list.length / 2));
+    const at = this.now + RULES.flicker.seconds;
+    for (const lamp of half(lamps)) this.fading.push({ at, lamp });
+    for (const o of half(torches)) this.fading.push({ at, torch: o });
+    this.yaka.darkAt = this.now + RULES.flicker.cooldown;
+    this.emit('flicker', p, {}, { range: 30 });
+  }
+
+  spillSmoke(p) {
+    this.clouds.push({ x: p.x, y: p.y, z: p.z, until: this.now + RULES.smoke.seconds });
+    this.yaka.darkAt = this.now + RULES.smoke.cooldown;
+    this.emit('smoke', p, {}, { range: 24 });
+  }
+
+  tickDark() {
+    this.clouds = this.clouds.filter((c) => c.until > this.now);
+    while (this.fading.length && this.fading[0].at <= this.now) {
+      const { lamp, torch } = this.fading.shift();
+      if (lamp && this.lamps[lamp.id].until > this.now) this.darken(lamp, RULES.flicker.jam);
+      else if (torch && this.torchOn(torch)) {
+        torch.torch = false;
+        torch.jamUntil = this.now + RULES.flicker.jam;
+        this.emit('torch', torch, {}, { range: 6 });
+      }
+    }
   }
 
   climb(p, rope, up) {
@@ -723,16 +862,18 @@ export class Match {
   }
 
   canChange(p) {
-    return this.isYaka(p) && p.status === 'free' && this.phase === 'search' && this.yaka.form !== 'changing' && this.canAct(p) && !this.isLit(this.roomOf(p));
+    return this.isYaka(p) && p.status === 'free' && this.phase === 'search' && this.yaka.form !== 'changing' && this.canAct(p) && !this.blocksChange(p);
   }
 
   change(p) {
     if (!this.isYaka(p) || p.status !== 'free' || this.phase !== 'search' || this.yaka.form === 'changing') return;
-    if (this.isLit(this.roomOf(p))) {
-      this.toast('toast.litRoom', {}, p.id);
+    const blocked = this.blocksChange(p);
+    if (blocked) {
+      this.toast(blocked, {}, p.id);
       return;
     }
     p.hold = null;
+    p.torch = false;
     this.yaka.changeTo = this.yaka.form === 'human' ? 'yaka' : 'human';
     this.yaka.form = 'changing';
     this.yaka.changeStart = this.now;
@@ -884,6 +1025,7 @@ export class Match {
       p.slowBy = RULES.net.slow;
     } else if (type === 'chilli') {
       p.stunUntil = this.now + RULES.chilli.seconds;
+      p.blindUntil = this.now + RULES.blindSeconds;
       this.act(p, 'stunned', RULES.chilli.seconds);
     } else {
       p.slowUntil = this.now + RULES.thrown.seconds;
@@ -902,6 +1044,7 @@ export class Match {
     p.status = 'well';
     p.statusUntil = this.now + RULES.wellSeconds;
     p.stunUntil = 0;
+    p.blindUntil = 0;
     p.slowUntil = 0;
     p.action = null;
     this.teleport(p, { x: layout.well.x, y: 0.4, z: layout.well.z });
@@ -968,6 +1111,7 @@ export class Match {
     this.tickYaka();
     this.tickShots(dt);
     this.tickWorld();
+    this.tickDark();
     this.tickQuotes();
     if (this.phase === 'escape' && !this.doors.cellar.open && this.now >= this.cellarOpensAt) {
       this.doors.cellar.locked = false;
@@ -988,6 +1132,7 @@ export class Match {
   tickPlayers(dt) {
     for (const p of this.players) {
       p.credit = Math.min(2.2, p.credit + this.maxSpeed(p) * 1.2 * dt);
+      p.stillFor = p.speed < 0.3 ? p.stillFor + dt : 0;
       if (p.action && p.actionUntil <= this.now) p.action = null;
       if (p.forced) this.tickForced(p);
       if (p.hold) this.tickHold(p);
@@ -1080,9 +1225,10 @@ export class Match {
     if (this.yaka.form !== 'changing') return;
     const p = this.byId.get(this.yaka.id);
     const from = this.yaka.changeTo === 'yaka' ? 'human' : 'yaka';
-    if (this.isLit(this.roomOf(p)) || p.stunUntil > this.now) {
+    const blocked = this.blocksChange(p);
+    if (blocked || p.stunUntil > this.now) {
       this.yaka.form = from;
-      if (p.stunUntil <= this.now) this.toast('toast.litRoom', {}, p.id);
+      if (p.stunUntil <= this.now) this.toast(blocked, {}, p.id);
       return;
     }
     if (this.now - this.yaka.changeStart >= RULES.changeSeconds) {
@@ -1147,6 +1293,7 @@ export class Match {
       const state = this.lamps[l.id];
       if (state.until && state.until <= this.now) {
         state.until = 0;
+        state.oil = RULES.lampSeconds;
         if (this.phase === 'search') this.emit('lamp_off', l, {}, { range: 14 });
       }
     }
@@ -1164,7 +1311,7 @@ export class Match {
 
   canPerceive(viewer, p) {
     if (viewer.status === 'firefly') return true;
-    return flat(viewer, p) < 45 && canSeeBody(viewer, p, this.doors);
+    return flat(viewer, p) < RULES.sight.far && canSeeBody(viewer, p, this.doors) && !this.isHidden(viewer, p);
   }
 
   canReach(p, at) {
@@ -1195,6 +1342,7 @@ export class Match {
       action: p.action,
       carrying,
       firefly: p.status === 'firefly',
+      torch: this.torchOn(p),
     };
   }
 
@@ -1212,6 +1360,7 @@ export class Match {
       if (this.isMonster(p)) {
         delete e.id;
         delete e.firefly;
+        delete e.torch;
         e.carrying = [];
         yaka = { ...e, type: this.yaka.type };
         continue;
@@ -1235,6 +1384,7 @@ export class Match {
       entities,
       yaka,
       shots: this.shots.map((s) => ({ id: s.id, type: s.type, x: round(s.x), y: round(s.y), z: round(s.z) })),
+      clouds: this.clouds.filter((c) => flat(c, me) < 30).map((c) => [round(c.x), round(c.y), round(c.z)]),
       vote: this.voteView(me),
       result: this.result,
       events: me.inbox,
@@ -1255,6 +1405,9 @@ export class Match {
         prompt: found ? this.promptView(me, found) : null,
         danger: this.dangerFor(me),
         isYaka: mine,
+        torch: this.torchOn(me),
+        jammed: me.jamUntil > this.now,
+        blind: round(Math.max(0, me.blindUntil - this.now)),
       },
     };
     if (mine) {
@@ -1266,6 +1419,7 @@ export class Match {
         change: y.form === 'changing' ? round((this.now - y.changeStart) / RULES.changeSeconds) : 0,
         canChange: this.canChange(me),
         hits: y.hits,
+        dark: y.type === 'mahasona' ? null : round(1 - Math.max(0, y.darkAt - this.now) / RULES[y.type === 'mohini' ? 'flicker' : 'smoke'].cooldown),
       });
       if (monster && y.type === 'riri') {
         view.me.prints = this.prints

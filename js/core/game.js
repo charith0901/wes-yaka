@@ -414,6 +414,7 @@ export class Game {
       this.audio.say(event.chat, from.role, { position: event.from === this.me ? undefined : at, speaker: event.from, twin: Boolean(from.look) });
       return;
     }
+    if (type === 'flicker') this.flicker = { x: event.x, z: event.z, range: RULES.flicker.range, until: this.time + RULES.flicker.seconds };
     if (type === 'transform' && event.stage === 'start') this.fx.burst('dust', at);
     else if (type === 'incense') this.fx.burst(event.found ? 'incenseFound' : 'incense', at);
     else if (BURSTS[type] && at) this.fx.burst(BURSTS[type], at);
@@ -565,6 +566,11 @@ export class Game {
       escape: view.phase === 'escape',
       rain: 1,
       lampsLit: view.lamps,
+      clouds: view.clouds,
+      torch: view.me.torch,
+      torches: this.actors.torches().map((torch) => ({ ...torch, room: roomAt(torch.x, torch.y - 1.1, torch.z) })),
+      flicker: this.flicker && this.flicker.until > this.time ? this.flicker : null,
+      nightSight: view.me.form === 'yaka',
     };
     if (view.me.prints) {
       scene.footprints = view.me.prints.map(([x, y, z, yaw, age]) => ({ x, y, z, yaw, fresh: Math.max(0, 1 - age / RULES.footprintSeconds) }));
@@ -596,6 +602,16 @@ export class Game {
     }
   }
 
+  haze() {
+    const { me, clouds } = this.view;
+    if (me.blind > 0) return { kind: 'chilli', amount: Math.min(1, me.blind / 1.5) };
+    if (me.form === 'yaka' || me.status === 'firefly') return null;
+    const { x, y, z } = this.position;
+    const near = Math.min(Infinity, ...clouds.filter((c) => Math.abs(c[1] - y) < 2.5).map((c) => Math.hypot(c[0] - x, c[2] - z)));
+    const amount = Math.min(1, (RULES.smoke.radius + 0.4 - near) / 1.2);
+    return amount > 0 ? { kind: 'smoke', amount } : null;
+  }
+
   updateHud() {
     const { view } = this;
     const { me } = view;
@@ -606,6 +622,7 @@ export class Game {
       prompt: me.prompt,
       at: { x: this.position.x, z: this.position.z, yaw: this.input.yaw, room: this.room },
       danger: me.danger,
+      haze: this.haze(),
       players: view.roster.map((r) => {
         const p = this.names.get(r.id);
         return { id: r.id, name: p.name, role: p.role, look: p.look, status: r.status, isMe: r.id === this.me, talking: false };
@@ -623,6 +640,9 @@ export class Game {
         slot: me.slot,
         ability: me.ability,
         canChange: Boolean(me.canChange),
+        torch: me.torch,
+        jammed: me.jammed,
+        dark: me.dark,
         hits: me.hits || 0,
       },
       vote: view.vote && {
