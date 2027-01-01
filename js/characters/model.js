@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import { BONE_INDEX } from './rig.js';
 
-// Size in bytes and start of the SHA-1 of each models/<kind>.glb. Update both when a file changes.
+// Size in bytes and start of the SHA-1 of each models/<kind>.glb.gz, written by tools/pack.mjs.
 // They download in this order. The lobby needs the villagers first.
 const FILES = {
-  adura: [843240, '88d70275'],
-  madinna: [1067060, '589fbf77'],
-  drummer: [1266248, '54b4c40d'],
-  fisher: [932684, '86f2798d'],
-  tuk: [891076, 'b27859b8'],
-  achchi: [1039080, '36b75632'],
-  masks: [2743428, '2807dc64'],
-  props: [1228796, 'abe119e1'],
-  mahasona: [2040464, '7360f311'],
-  riri: [1762256, '5c66a0bc'],
-  mohini: [1438640, 'd439fbf1'],
+  adura: [512703, 'b9901507'],
+  madinna: [637914, '7390b473'],
+  drummer: [757718, '2944a5c6'],
+  fisher: [562806, '0f9152c1'],
+  tuk: [551009, '718db6af'],
+  achchi: [644706, '2b551532'],
+  masks: [2008187, '546e7a9f'],
+  props: [765995, '76561827'],
+  mahasona: [1018865, 'de4f4971'],
+  riri: [850298, 'd03bfbbc'],
+  mohini: [650759, '9c409d4e'],
 };
 const TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -103,22 +103,36 @@ function readGeometry(file, buffer, node) {
   return finish(g, file, buffer, indices);
 }
 
+const pictures = new Map();
+const decode = (blob) => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+
 async function readTexture(file, buffer, info, color) {
   const { json, start } = file;
   const { extensions, source } = json.textures[info.index];
   const image = json.images[extensions?.EXT_texture_webp?.source ?? source];
   const view = json.bufferViews[image.bufferView];
   const blob = new Blob([new Uint8Array(buffer, start + (view.byteOffset || 0), view.byteLength)], { type: image.mimeType });
-  const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const texture = new THREE.Texture(bitmap);
+  const texture = new THREE.Texture(await decode(blob));
   texture.flipY = false;
   texture.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
+  // The graphics chip has its own copy now. An unpacked picture takes 4 MB, the blob about 0.1 MB.
+  texture.onUpdate = () => {
+    texture.image.close();
+    texture.image = null;
+  };
+  pictures.set(texture, blob);
   return texture;
 }
 
-const urlOf = (kind) => new URL(`../../models/${kind}.glb?v=${FILES[kind][1]}`, import.meta.url).href;
+// A phone can take the graphics chip away from a page in the background. Its pictures have to be unpacked again after that.
+export const restorePictures = () => Promise.all([...pictures].map(async ([texture, blob]) => {
+  texture.image ??= await decode(blob);
+  texture.needsUpdate = true;
+}));
+
+const urlOf = (kind) => new URL(`../../models/${kind}.glb.gz?v=${FILES[kind][1]}`, import.meta.url).href;
 
 const openStore = () => globalThis.caches?.open(STORE).catch(() => undefined);
 
@@ -151,6 +165,13 @@ async function download(kind) {
   }
 }
 
+// A host may also unpack the file by itself, so look at the first bytes.
+async function unzip(buffer) {
+  const [first, second] = new Uint8Array(buffer, 0, 2);
+  if (first !== 0x1f || second !== 0x8b) return buffer;
+  return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
 async function obtain(kind) {
   const url = urlOf(kind);
   const store = await openStore();
@@ -179,11 +200,14 @@ async function tidy(store) {
 
 let running = 0;
 const queue = [];
+let urgent = [];
 
 const next = () => {
   while (running < AT_ONCE && queue.length) {
     running += 1;
-    queue.shift()().finally(() => {
+    const at = queue.findIndex(({ kind }) => urgent.includes(kind));
+    const [{ start }] = queue.splice(Math.max(0, at), 1);
+    start().finally(() => {
       running -= 1;
       next();
     });
@@ -198,7 +222,7 @@ export function fetchModels() {
     const file = { buffer: null };
     files.set(kind, file);
     file.done = new Promise((resolve) => {
-      queue.push(() => obtain(kind).then(
+      const start = () => obtain(kind).then(
         (buffer) => {
           file.buffer = buffer;
           received.set(kind, FILES[kind][0]);
@@ -207,16 +231,18 @@ export function fetchModels() {
           files.delete(kind);
           console.warn(`Could not download ${kind}`, error);
         },
-      ).then(resolve));
+      ).then(resolve);
+      queue.push({ kind, start });
     });
   }
   next();
 }
 
-function downloaded() {
+function downloaded(kinds) {
   let loaded = 0;
   let size = 0;
-  for (const [kind, [bytes]] of Object.entries(FILES)) {
+  for (const kind of kinds) {
+    const [bytes] = FILES[kind];
     size += bytes;
     loaded += models.has(kind) ? bytes : Math.min(bytes, received.get(kind) || 0);
   }
@@ -260,7 +286,7 @@ async function unpackNow(kind) {
     return;
   }
   try {
-    models.set(kind, await build(file.buffer));
+    models.set(kind, await build(await unzip(file.buffer)));
   } catch (error) {
     console.warn(`Using the built-in ${kind}`, error);
     received.delete(kind);
@@ -269,14 +295,23 @@ async function unpackNow(kind) {
   files.delete(kind);
 }
 
-// Waits up to `patience` ms for the downloads, then uses what has arrived. Files that come later are used in the next match.
-export async function loadModels({ patience = 60000, onProgress } = {}) {
+// True when a model still has to come from the internet.
+export async function needsDownload() {
+  if (!enabled) return false;
+  const store = await openStore();
+  const kept = new Set((await store?.keys().catch(() => []))?.map(({ url }) => url));
+  return Object.keys(FILES).some((kind) => !kept.has(urlOf(kind)));
+}
+
+// Waits until the files of these kinds are here or have failed, for at most `patience` ms.
+export async function downloadModels({ kinds = Object.keys(FILES), patience, onProgress } = {}) {
   if (!enabled) return;
+  urgent = kinds;
   fetchModels();
   let most = -1;
   let movedAt = performance.now();
   const report = () => {
-    const { loaded, size } = downloaded();
+    const { loaded, size } = downloaded(kinds);
     if (loaded > most) {
       most = loaded;
       movedAt = performance.now();
@@ -287,15 +322,21 @@ export async function loadModels({ patience = 60000, onProgress } = {}) {
   const timer = setInterval(report, 100);
   let limit;
   await Promise.race([
-    Promise.all([...files.values()].map((file) => file.done)),
+    Promise.all(kinds.map((kind) => files.get(kind)?.done)),
     new Promise((resolve) => {
-      limit = setTimeout(resolve, patience);
+      if (patience !== undefined) limit = setTimeout(resolve, patience);
     }),
   ]);
   clearInterval(timer);
   clearTimeout(limit);
   report();
-  await Promise.all(Object.keys(FILES).map(unpack));
+}
+
+// Uses the models that have arrived in time. Files that come later are used in the next match.
+export async function loadModels({ kinds = Object.keys(FILES), patience = 60000, onProgress } = {}) {
+  if (!enabled) return;
+  await downloadModels({ kinds, patience, onProgress });
+  await Promise.all(kinds.map(unpack));
 }
 
 // Waits for one model only. Resolves without it when the download fails, and the built-in shape is used.

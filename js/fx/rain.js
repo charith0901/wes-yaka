@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { retire } from '../core/renderer.js';
 
 const AREA = new THREE.Vector3(17, 11, 17);
 
@@ -192,7 +193,7 @@ export function createRain({ roofMap, eaves, quality }) {
       roofMap.texture.dispose();
       for (const mesh of [rain, splash, drip]) {
         mesh.geometry.dispose();
-        mesh.material.dispose();
+        retire(mesh.material);
       }
     },
   };

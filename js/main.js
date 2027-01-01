@@ -1,7 +1,8 @@
 import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { botNames, t } from './lang.js';
-import { fetchModels } from './characters/index.js';
+import { downloadModels, needsDownload } from './characters/index.js';
+import { bakeTextures } from './textures/index.js';
 import { Camp } from './core/camp.js';
 import { Game } from './core/game.js';
 import { HostSession } from './net/host.js';
@@ -18,6 +19,8 @@ export const live = { session: null, game: null, camp: null };
 let lobby = null;
 let voices = new Set();
 let attempt = 0;
+let menuCamp = null;
+let skipLoading = null;
 let pendingView = null;
 let lastResult = null;
 
@@ -44,6 +47,8 @@ const endGame = () => {
 };
 
 const leaveCamp = () => {
+  menuCamp?.dispose();
+  menuCamp = null;
   live.camp?.dispose();
   live.camp = null;
 };
@@ -65,6 +70,7 @@ const showLobby = () => {
   const { session } = live;
   ui.showScreen('lobby', { ...lobby, code: lobby.code || undefined, link: lobby.code ? linkFor(lobby.code) : undefined, isHost: session.isHost });
   if (!live.camp) {
+    leaveCamp();
     live.camp = new Camp({ canvas, ui, audio });
     live.camp.open();
   }
@@ -198,6 +204,7 @@ const handlers = {
     if (live.session && !live.session.start()) ui.toast('toast.needPlayers');
   },
   again: returnToRoom,
+  skipLoading: () => skipLoading?.(),
   menu: () => toMenu(),
   leave: () => toMenu(),
   action({ id, down }) {
@@ -227,9 +234,35 @@ window.addEventListener('dragstart', (event) => event.preventDefault());
 document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
 
 audio.setVolume(ui.settings.volume);
-ui.showScreen('title', roomInLink() ? { code: roomInLink() } : {});
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+const pageLoaded = new Promise((resolve) => {
+  if (document.readyState === 'complete') resolve();
+  else window.addEventListener('load', resolve, { once: true });
+});
 
-if (document.readyState === 'complete') fetchModels();
-else window.addEventListener('load', fetchModels, { once: true });
+const showMenu = () => {
+  ui.showScreen('title', roomInLink() ? { code: roomInLink() } : {});
+  // The files for offline play come after the models, so that they do not slow the first visit down.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+};
+
+// The first visit downloads every model behind the loading screen. Later visits find them stored and go straight to the menu.
+const launch = async () => {
+  const first = await needsDownload();
+  const showProgress = ({ loaded, size, slow }) => ui.showScreen('loading', { progress: size ? loaded / size : 0, stage: 'models', loaded, size, slow, canSkip: true });
+  let waiting = first;
+  if (first) showProgress({ loaded: 0, size: 0 });
+  else showMenu();
+  await pageLoaded;
+  bakeTextures();
+  const downloaded = downloadModels({ onProgress: (details) => waiting && showProgress(details) });
+  menuCamp = new Camp({ canvas, ui, audio });
+  menuCamp.warmUp().catch(() => {});
+  if (!first) return;
+  await Promise.race([downloaded, new Promise((resolve) => {
+    skipLoading = resolve;
+  })]);
+  waiting = false;
+  showMenu();
+};
+launch();

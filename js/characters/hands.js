@@ -6,6 +6,7 @@ import { TWINS, skinOf } from './villagers.js';
 import { YAKAS } from './yakas.js';
 import { resolveAction, sampleTrack } from './animator.js';
 import { createHeld, parseCarrying } from './items.js';
+import { retire } from '../core/renderer.js';
 
 const VIEW_SCALE = 0.36;
 const MASK_TURN = 1.95;
@@ -151,7 +152,7 @@ export class Hands {
     if (this.mesh) {
       this.mesh.removeFromParent();
       this.skeleton.dispose();
-      this.material.dispose();
+      retire(this.material);
     }
     this.kind = kind;
     this.yaka = !!YAKAS[kind];
@@ -334,6 +335,6 @@ export class Hands {
   dispose() {
     this.group.removeFromParent();
     this.skeleton.dispose();
-    this.material.dispose();
+    retire(this.material);
   }
 }

@@ -172,27 +172,23 @@ export const move = (pos, dx, dz, doors, radius = BODY_RADIUS) => {
   return { x, y, z, travelled };
 };
 
-const hitsBox = (a, b, s, y0, y1) => {
-  let t0 = 0;
-  let t1 = 1;
-  const axes = [
-    [a.x, b.x - a.x, s.x0, s.x1],
-    [a.y, b.y - a.y, y0, y1],
-    [a.z, b.z - a.z, s.z0, s.z1],
-  ];
-  for (const [o, d, lo, hi] of axes) {
-    if (Math.abs(d) < 1e-9) {
-      if (o < lo || o > hi) return null;
-      continue;
-    }
-    let ta = (lo - o) / d;
-    let tb = (hi - o) / d;
-    if (ta > tb) [ta, tb] = [tb, ta];
-    t0 = Math.max(t0, ta);
-    t1 = Math.min(t1, tb);
-    if (t0 > t1) return null;
-  }
-  return t0;
+let enter = 0;
+let leave = 1;
+
+const clip = (o, d, lo, hi) => {
+  if (Math.abs(d) < 1e-9) return o >= lo && o <= hi;
+  const ta = (lo - o) / d;
+  const tb = (hi - o) / d;
+  enter = Math.max(enter, Math.min(ta, tb));
+  leave = Math.min(leave, Math.max(ta, tb));
+  return enter <= leave;
+};
+
+// How far along the line from a to b the box starts, or null. Called thousands of times a second, so it makes no objects.
+const hitsBox = (a, b, s) => {
+  enter = 0;
+  leave = 1;
+  return clip(a.x, b.x - a.x, s.x0, s.x1) && clip(a.y, b.y - a.y, s.y0, s.y1) && clip(a.z, b.z - a.z, s.z0, s.z1) ? enter : null;
 };
 
 const passesWindow = (s, a, b, t) => {
@@ -213,24 +209,24 @@ for (const floor of layout.floors) {
   slabs.push({ x0: floor.bounds.x0, x1: floor.bounds.x1, z0: floor.bounds.z0, z1: floor.bounds.z1, y0: floor.y - 0.2, y1: floor.y, holes: floor.holes });
 }
 
+const tall = solids.filter((s) => !s.prop || (s.y1 - s.y0 >= 1.9 && (s.x1 - s.x0 >= 0.75 || s.z1 - s.z0 >= 0.75)));
+
 export const sightBlock = (a, b, doors, throughWindows = true) => {
   let first = null;
-  for (const s of solids) {
-    if (s.prop && s.y1 - s.y0 < 1.9) continue;
-    if (s.prop && s.x1 - s.x0 < 0.75 && s.z1 - s.z0 < 0.75) continue;
-    const t = hitsBox(a, b, s, s.y0, s.y1);
+  for (const s of tall) {
+    const t = hitsBox(a, b, s);
     if (t === null || (first !== null && t >= first)) continue;
     if (throughWindows && passesWindow(s, a, b, t)) continue;
     first = t;
   }
   for (const s of doorBoxes) {
     if (!doorClosed(doors, s.door)) continue;
-    const t = hitsBox(a, b, s, s.y0, s.y1);
+    const t = hitsBox(a, b, s);
     if (t !== null && (first === null || t < first)) first = t;
   }
   for (const s of slabs) {
     if (Math.max(a.y, b.y) < s.y0 || Math.min(a.y, b.y) > s.y1) continue;
-    const t = hitsBox(a, b, s, s.y0, s.y1);
+    const t = hitsBox(a, b, s);
     if (t === null || (first !== null && t >= first)) continue;
     const px = a.x + (b.x - a.x) * t;
     const pz = a.z + (b.z - a.z) * t;
@@ -242,9 +238,9 @@ export const sightBlock = (a, b, doors, throughWindows = true) => {
 
 export const wallsCrossed = (a, b, doors) => {
   const crossed = new Set();
-  for (const s of solids) if (s.wall && hitsBox(a, b, s, s.y0, s.y1) !== null) crossed.add(s.wall);
+  for (const s of solids) if (s.wall && hitsBox(a, b, s) !== null) crossed.add(s.wall);
   for (const s of doorBoxes) {
-    if (doorClosed(doors, s.door) && hitsBox(a, b, s, s.y0, s.y1) !== null) crossed.add(layout.doors.find((d) => d.id === s.door).wall);
+    if (doorClosed(doors, s.door) && hitsBox(a, b, s) !== null) crossed.add(layout.doors.find((d) => d.id === s.door).wall);
   }
   return crossed.size;
 };

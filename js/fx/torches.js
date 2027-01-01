@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HAND_TORCHES, litUniforms } from './lit.js';
+import { retire } from '../core/renderer.js';
 
 const CAPACITY = 8;
 export const BEAM_LENGTH = 4.6;
@@ -123,8 +124,9 @@ export function createTorches(rooms) {
       for (let i = 0; i < HAND_TORCHES; i += 1) light(i, near[i]?.torch, slots[i]);
     },
     dispose() {
-      for (const part of [cone, quad, tube, metal]) part.dispose();
-      for (const { node } of slots) node.children.slice(0, 2).forEach((mesh) => mesh.material.dispose());
+      for (const geometry of [cone, quad, tube]) geometry.dispose();
+      retire(metal);
+      for (const { node } of slots) node.children.slice(0, 2).forEach((mesh) => retire(mesh.material));
       litUniforms.ownTorch.value = 0;
       litUniforms.torchPower.value.fill(0);
     },

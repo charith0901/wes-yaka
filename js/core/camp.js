@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { layout } from '../world/layout.js';
-import { createCampfire, createCharacter, createFramePacer, createFx, createQualityScaler, createWorld, loadModel, prepareTextures } from './kit.js';
+import { createCampfire, createCharacter, createFramePacer, createFx, createQualityScaler, createWorld, loadModel, preload, prepareTextures } from './kit.js';
 import { sharedRenderer } from './renderer.js';
 
 const FIRE = { x: -1.3, z: 25 };
@@ -123,40 +123,60 @@ export class Camp {
     if (this.fx) this.dress();
   }
 
+  async build() {
+    this.renderer = sharedRenderer(this.canvas);
+    await prepareTextures();
+    if (this.disposed) return;
+    this.scene = new THREE.Scene();
+    this.scene.add(this.camera);
+    this.pacer = createFramePacer();
+    this.automatic = this.ui.settings.quality === 'auto';
+    this.quality = createQualityScaler({ renderer: this.renderer, pacer: this.pacer, setting: this.ui.settings.quality }).level;
+    this.world = createWorld({ scene: this.scene, layout, quality: this.quality });
+    this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality });
+    this.fire = createCampfire(FIRE);
+    this.scene.add(this.fire.group);
+    this.world.group.traverse((node) => {
+      if (node.name.startsWith('grass-')) node.visible = false;
+    });
+    for (const id of LAMPS) this.world.setLamp(id, true);
+    this.resize();
+    await this.dress();
+    if (!this.disposed) await this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  // Builds the scene and its shader programs while the menu shows, so that the lobby opens at once. Drawing it once sends
+  // it to the graphics chip. The house, the textures and the programs stay there, the rest is made again.
+  async warmUp() {
+    this.setPlayers([{ id: '', role: 'adura', look: 0 }]);
+    await this.build();
+    if (this.disposed) return;
+    this.renderer.render(this.scene, this.camera);
+    this.dispose();
+  }
+
   async open() {
     try {
       await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-      if (this.disposed) return;
-      this.renderer = sharedRenderer(this.canvas);
-      await prepareTextures();
-      if (this.disposed) return;
-      this.scene = new THREE.Scene();
-      this.scene.add(this.camera);
-      this.pacer = createFramePacer();
-      this.automatic = this.ui.settings.quality === 'auto';
-      this.quality = createQualityScaler({ renderer: this.renderer, pacer: this.pacer, setting: this.ui.settings.quality }).level;
-      this.world = createWorld({ scene: this.scene, layout, quality: this.quality });
-      this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality });
-      this.fire = createCampfire(FIRE);
-      this.scene.add(this.fire.group);
-      this.world.group.traverse((node) => {
-        if (node.name.startsWith('grass-')) node.visible = false;
-      });
-      for (const id of LAMPS) this.world.setLamp(id, true);
-      this.resize();
-      await this.dress();
-      if (this.disposed) return;
-      await this.renderer.compileAsync(this.scene, this.camera);
+      if (!this.disposed) await this.build();
       if (this.disposed) return;
       this.audio.setAmbience({ rain: 0.05, indoors: 0 });
       this.ready = true;
       this.last = performance.now();
       this.watch = { time: 0, frames: 0 };
       requestAnimationFrame(this.frame);
+      this.prepareMatch();
     } catch (error) {
       console.error(error);
       this.release();
     }
+  }
+
+  // While everyone sits at the fire, gets the yakas, masks and shader programs of the first match ready.
+  prepareMatch() {
+    const { renderer, scene, camera, quality } = this;
+    const roles = [...new Set([...this.guests.values()].map(({ player }) => player.role))];
+    preload({ renderer, scene, camera, roles, quality, isCancelled: () => this.disposed }).catch((error) => console.warn(error));
   }
 
   dress() {
@@ -176,7 +196,6 @@ export class Camp {
     guest.action = null;
     guest.restUntil = this.time + (changed ? 0.4 : between([0.2, 3]));
     this.scene.add(guest.character.group);
-    this.fx.adopt(guest.character.group);
     this.place(guest);
     guest.character.update(0.016, { speed: 0 });
     if (changed) {

@@ -105,10 +105,9 @@ export class Game {
     this.world = createWorld({ scene: this.scene, layout, quality: this.quality });
     this.fx = createFx({ scene: this.scene, camera: this.camera, world: this.world, quality: this.quality, onThunder: (delay) => this.thunder(delay) });
     progress(0.25, { stage: 'house' });
-    this.actors = new Actors({ scene: this.scene, fx: this.fx, roster: this.roster, quality: this.quality });
+    this.actors = new Actors({ scene: this.scene, roster: this.roster, quality: this.quality });
     this.hands = createHands(this.role, this.names.get(this.me).look);
     this.camera.add(this.hands.group);
-    this.fx.adopt?.(this.hands.group);
     this.loose = new THREE.Group();
     this.scene.add(this.loose);
     this.input = new Input({
@@ -134,18 +133,21 @@ export class Game {
     window.addEventListener('resize', this.resize);
     this.resize();
     this.camera.position.set(0, EYE, 28);
+    // The shader programs build in the background while the models arrive.
+    const programs = this.renderer.compileAsync(this.scene, this.camera);
     await preload({
       renderer: this.renderer,
       scene: this.scene,
       camera: this.camera,
+      roles: [...new Set(this.roster.map((p) => p.role))],
       quality: this.quality,
       patience: this.session.code ? Math.max(0, ROOM_PATIENCE - (performance.now() - startedAt)) : SOLO_PATIENCE,
       onDownload: ({ loaded, size, slow }) => progress(0.25 + (loaded / size) * 0.55, { stage: 'models', loaded, size, slow }),
       onProgress: (p) => progress(0.8 + p * 0.18, { stage: 'build' }),
     });
+    await programs;
     if (this.disposed) return;
     this.applyQueued();
-    this.renderer.compile(this.scene, this.camera);
     this.renderer.render(this.scene, this.camera);
     progress(1, { stage: 'ready' });
     this.loaded = true;
@@ -299,7 +301,6 @@ export class Game {
     }
     const copy = this.models.get(key).clone();
     copy.userData.lift = this.models.get(key).userData.lift;
-    this.fx.adopt?.(copy);
     return copy;
   }
 
@@ -354,7 +355,6 @@ export class Game {
     if (form !== this.handsForm) {
       this.handsForm = form;
       this.hands.setYaka?.(form);
-      this.fx.adopt?.(this.hands.group);
     }
     this.hands.group.visible = me.status !== 'firefly' && me.status !== 'well';
     const muted = me.status === 'firefly' || Boolean(form) || me.status === 'well';

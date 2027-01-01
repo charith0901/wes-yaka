@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-938558c38a';
+const CACHE = 'wes-yaka-44c757bec6';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -91,7 +91,9 @@ const FILES = [
   './js/textures/foliage.js',
   './js/textures/index.js',
   './js/textures/noise.js',
+  './js/textures/recipes.js',
   './js/textures/surfaces.js',
+  './js/textures/worker.js',
   './js/ui/backdrop.js',
   './js/ui/controls.js',
   './js/ui/dom.js',
@@ -115,20 +117,8 @@ const FILES = [
   './js/world/structure.js',
   './js/world/yard.js',
   './manifest.webmanifest',
-  './models/achchi.glb',
-  './models/adura.glb',
-  './models/drummer.glb',
-  './models/fisher.glb',
-  './models/madinna.glb',
-  './models/mahasona.glb',
-  './models/masks.glb',
-  './models/mohini.glb',
-  './models/props.glb',
-  './models/riri.glb',
-  './models/tuk.glb',
   './vendor/peerjs.min.js',
-  './vendor/three.core.js',
-  './vendor/three.module.js',
+  './vendor/three.min.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -181,5 +171,7 @@ const answer = async (request) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  // js/characters/model.js downloads and keeps the models itself.
+  if (new URL(request.url).pathname.includes('/models/')) return;
   event.respondWith(answer(request));
 });
