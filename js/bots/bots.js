@@ -254,8 +254,21 @@ export class Bots {
       else this.go(brain, p, { x: 0, y: -3.2, z: -22 }, 1.5, seen);
       return;
     }
-    if (seen && flat(p, seen) < 9) this.flee(brain, p, seen);
-    else if (flat(p, { x: 0, z: -9 }) > 6) this.go(brain, p, { x: (this.random() - 0.5) * 5, y: 0, z: -8 }, 1.5, seen);
+    if (seen && flat(p, seen) < (p.hold ? 4.5 : 7)) {
+      p.hold = null;
+      this.flee(brain, p, seen);
+      return;
+    }
+    if (p.hold) return;
+    const door = layout.cellarDoor;
+    if (flat(p, door) < 1.6 && Math.abs(p.y) < 1) {
+      brain.path = null;
+      p.yaw = yawTo(p, door);
+      m.command(p.id, { name: 'use', down: true });
+      return;
+    }
+    brain.task = 'openCellar';
+    this.go(brain, p, { x: 0, y: 0, z: door.z + 1 }, 0.5, seen);
   }
 
   flee(brain, p, foe) {
@@ -494,8 +507,24 @@ export class Bots {
       this.go(brain, p, brain.hideAt, 1.4);
       return;
     }
+    if (m.masks.filter((k) => !k.placed).length <= 1) {
+      this.guard(brain, p);
+      return;
+    }
     if (this.lightRoom(brain, p)) return;
     this.search(brain, p);
+  }
+
+  guard(brain, p) {
+    if (brain.task === 'guard') {
+      if (brain.path) return;
+      brain.task = null;
+      brain.pauseUntil = this.match.now + 2 + this.random() * 4;
+      return;
+    }
+    const spots = [{ x: 0, y: 0, z: -8 }, { x: -2, y: 0, z: -10 }, { x: 2, y: 0, z: -7.5 }, { x: 0, y: 0, z: -3 }, { x: 7, y: 0, z: -8.5 }];
+    brain.task = 'guard';
+    this.go(brain, p, spots[Math.floor(this.random() * spots.length)], 1, null, true);
   }
 
   pickPrey(brain, p) {
@@ -603,7 +632,7 @@ export class Bots {
     this.pathBudget -= 1;
     const locked = (id) => {
       const d = m.doors[id];
-      if (d.locked) return true;
+      if (d.locked || (id === 'cellar' && !d.open)) return true;
       return id === layout.attic.door && p.status === 'attic';
     };
     brain.nextPathAt = m.now + (brain.task === 'hunt' || (avoid && m.phase === 'escape') ? 0.45 : 0.9);
