@@ -6,6 +6,7 @@ import { sharedRenderer } from './renderer.js';
 const FIRE = { x: -1.3, z: 25 };
 const CAMERA = { height: 1.5, away: 8.4 };
 const LAMPS = ['lampVerandah', 'lampUpperHall'];
+const NARROW = 720;
 const FPS = 30;
 const SLOW_FPS = 20;
 const LEVELS = ['low', 'medium', 'high'];
@@ -187,7 +188,8 @@ export class Camp {
   resize() {
     const width = window.innerWidth;
     const height = Math.max(1, window.innerHeight);
-    const { top, bottom } = this.ui.campFrame();
+    const { top: head, bottom } = this.ui.campFrame();
+    const top = head + (width < NARROW ? 26 : 0);
     const { camera } = this;
     const aspect = width / height;
     const wide = Math.max(0.6, (height / Math.max(80, bottom - top)) * 0.155 * aspect);
