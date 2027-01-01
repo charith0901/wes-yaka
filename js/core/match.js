@@ -170,6 +170,10 @@ export class Match {
     return this.phase === 'escape' ? RULES.rage.hits[this.players.length] : RULES.hitsToBeat;
   }
 
+  get cellarOpening() {
+    return this.doors.cellar.open || this.players.some((p) => p.hold?.door);
+  }
+
   get villagers() {
     return this.players.filter((p) => !this.isYaka(p));
   }
@@ -248,7 +252,7 @@ export class Match {
     if (this.isMonster(p)) {
       const crowd = RULES.crowd[this.players.length];
       if (crowd) speed *= crowd.speed;
-      if (this.phase === 'escape') speed *= RULES.rage.speed[this.players.length];
+      if (this.cellarOpening) speed *= RULES.rage.speed[this.players.length];
     }
     if (p.drumUntil > this.now) speed *= 0.75;
     if (p.boostUntil > this.now && !this.isMonster(p)) speed *= RULES.drum.boost;
@@ -442,7 +446,7 @@ export class Match {
     for (const d of layout.doors) {
       const state = this.doors[d.id];
       if (d.kind === 'arch' || state.broken) continue;
-      if (d.kind === 'cellar' && (state.open || this.isYaka(p) || this.players.some((o) => o !== p && o.hold?.door))) continue;
+      if (d.kind === 'cellar' && (this.isYaka(p) || (this.cellarOpening && !p.hold?.door))) continue;
       if (d.id === layout.attic.door && this.prisoners().length) {
         if (p.status !== 'attic' && !this.isMonster(p)) consider(d, 'free', {}, 2.2, -0.9);
         continue;
@@ -953,18 +957,7 @@ export class Match {
   }
 
   checkEscaped() {
-    if (this.phase !== 'escape' || this.result) return;
-    const surviving = this.villagers.filter((v) => v.status === 'free' || v.status === 'store');
-    const inside = surviving.filter((v) => this.inCellar(v));
-    if (surviving.length && inside.length === surviving.length) {
-      this.finish('villagers', 'escaped');
-      return;
-    }
-    for (const v of inside) {
-      if (v.waited) continue;
-      v.waited = true;
-      this.toast('toast.cellarWait', {}, v.id);
-    }
+    if (this.phase === 'escape' && this.villagers.some((v) => this.inCellar(v))) this.finish('villagers', 'escaped');
   }
 
   finish(winner, reason) {
@@ -1007,10 +1000,7 @@ export class Match {
       this.minuteWarned = true;
       this.toast('toast.minuteLeft');
     }
-    if (this.now >= this.endsAt) {
-      const saved = this.phase === 'escape' && this.villagers.some((v) => this.inCellar(v));
-      this.finish(saved ? 'villagers' : 'yaka', saved ? 'escaped' : 'cellarEmpty');
-    }
+    if (this.now >= this.endsAt) this.finish('yaka', 'cellarEmpty');
   }
 
   tickPlayers(dt) {

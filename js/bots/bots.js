@@ -232,23 +232,6 @@ export class Bots {
 
   escape(brain, p, seen) {
     const m = this.match;
-    const inside = roomAt(p.x, p.y, p.z) === 'cellar';
-    if (inside) {
-      if ((!seen || flat(seen, p) > 5) && this.grabNearby(brain, p)) return;
-      const spots = [{ x: -4.5, z: -21 }, { x: 4.5, z: -21 }, { x: -4.5, z: -24.6 }, { x: 4.5, z: -24.6 }, { x: 0, z: -22 }].map((s) => ({ ...s, y: -3.2 }));
-      if (!seen) {
-        if (!brain.path) this.go(brain, p, spots[Math.floor(this.random() * 5)], 0.8);
-        return;
-      }
-      const chaser = { x: seen.x, y: seen.y, z: seen.z };
-      if (flat(seen, p) < 2.4 && flat(p, { x: 0, z: -18 }) < flat(seen, { x: 0, z: -18 })) {
-        this.go(brain, p, { x: 0, y: 0, z: -9 }, 1, chaser);
-        return;
-      }
-      spots.sort((a, b) => flat(b, chaser) - flat(a, chaser) + (flat(a, p) - flat(b, p)) * 0.4);
-      if (!brain.path || flat(seen, p) < 5) this.go(brain, p, spots[0], 0.8, chaser);
-      return;
-    }
     if (m.doors.cellar.open) {
       if (seen && flat(p, seen) < 5 && this.random() < 0.3) this.flee(brain, p, seen);
       else this.go(brain, p, { x: 0, y: -3.2, z: -22 }, 1.5, seen);

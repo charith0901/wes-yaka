@@ -262,6 +262,8 @@ export function revealScreen(ctx, { isYaka, yakaType, role, look }) {
       h('div', { class: 'kind', html: icon(kind) }, h('div', null, h('b', null, t(label)), h('span', null, t(skill))))));
 }
 
+const CAUGHT = new Set(['attic', 'firefly']);
+
 export function resultScreen(ctx, { winner, reason, players = [], online }) {
   const yakaWon = winner === 'yaka';
   const yaka = players.find((player) => player.isYaka);
@@ -270,7 +272,7 @@ export function resultScreen(ctx, { winner, reason, players = [], online }) {
   return h('div', { class: `screen result ${yakaWon ? 'yakaWon' : ''}` },
     h('div', null, h('h1', null, t(yakaWon ? 'result.yaka' : 'result.villagers')), h('p', null, why)),
     h('div', { class: 'lineup' }, ...players.map((player) => {
-      const out = !player.isYaka && player.status !== 'cellar';
+      const out = !player.isYaka && (yakaWon ? player.status !== 'cellar' : CAUGHT.has(player.status));
       return h('div', { class: player.isYaka ? 'yaka' : out ? 'out' : '' },
         pic(player.isYaka ? maskFace(YAKA_MASK[player.yakaType]) : portrait(player.role, player.look)),
         h('span', null, player.name),
