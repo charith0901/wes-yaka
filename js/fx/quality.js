@@ -23,7 +23,7 @@ const WEAK = 0.83;
 const DESKTOP_WEAK = 0.93;
 const STEADY = 0.95;
 
-const isPhone = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
+export const isPhone = () => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 function plan(setting) {
   if (FIXED[setting]) return { steps: FIXED[setting], start: 0 };

@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-44c757bec6';
+const CACHE = 'wes-yaka-f9717fc597';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -82,6 +82,7 @@ const FILES = [
   './js/fx/torches.js',
   './js/lang.js',
   './js/main.js',
+  './js/net/delta.js',
   './js/net/guest.js',
   './js/net/host.js',
   './js/net/peer.js',

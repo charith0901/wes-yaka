@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { ROLES, RULES, roleSeats, withLooks } from '../core/rules.js';
+import { ViewWriter } from './delta.js';
 import { makeCode, openPeer, peerIdFor } from './peer.js';
 import { Voice } from './voice.js';
 
@@ -161,6 +162,7 @@ export class HostSession {
           player = this.addPlayer({ id, name: message.name, peerId: link.peer });
           this.links.set(id, link);
           link.heardAt = Date.now();
+          link.readsChanges = message.changes === true;
           this.toastAll('toast.playerJoined', { name: player.name }, id);
           this.announce();
         }
@@ -185,6 +187,12 @@ export class HostSession {
   refuse(link, reason) {
     this.sendTo(link, { t: 'refused', reason });
     setTimeout(() => link.close(), 1500);
+  }
+
+  // A guest whose browser still has an older copy of the game gets whole views.
+  sendView(link, view) {
+    if (!link.open) return;
+    link.send(link.writer ? link.writer.write(view) : { t: 'view', v: view });
   }
 
   sendTo(link, message) {
@@ -231,14 +239,17 @@ export class HostSession {
   fromWorker(data) {
     if (this.closed) return;
     if (data.type === 'started') {
-      for (const [id, link] of this.links) this.sendTo(link, { t: 'start', me: id, players: data.players });
+      for (const [id, link] of this.links) {
+        link.writer = link.readsChanges ? new ViewWriter() : null;
+        this.sendTo(link, { t: 'start', me: id, players: data.players });
+      }
       this.on.start({ me: HOST, players: data.players });
     } else if (data.type === 'views') {
       for (const [id, view] of data.views) {
         if (id === HOST) this.on.view(view);
         else {
           const link = this.links.get(id);
-          if (link) this.sendTo(link, { t: 'view', v: view });
+          if (link) this.sendView(link, view);
         }
       }
       if (data.views.some(([, view]) => view.result)) this.reopen();
