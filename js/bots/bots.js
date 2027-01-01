@@ -40,6 +40,8 @@ class Brain {
     this.ignored = new Map();
     this.jitter = 0;
     this.noticed = new Map();
+    this.torchAt = 2 + random() * 8;
+    this.hides = random() < 0.6;
   }
 }
 
@@ -133,6 +135,7 @@ export class Bots {
       return;
     }
     this.observe(brain, p);
+    this.useTorch(brain, p);
     this.thinkVillager(brain, p);
   }
 
@@ -163,14 +166,14 @@ export class Bots {
     const y = m.byId.get(m.yaka.id);
     if (y === p || y.status !== 'free') return null;
     const d = flat(p, y);
-    if (d < 4 && Math.abs(p.y - y.y) < 1.5) return y;
-    return d < 17 && canSee(p, y, m.doors) ? y : null;
+    if (d < 4 && Math.abs(p.y - y.y) < 1.5 && !m.isHidden(p, y)) return y;
+    return d < 17 && m.sees(p, y) ? y : null;
   }
 
   observe(brain, p) {
     const m = this.match;
     const y = m.byId.get(m.yaka.id);
-    if (m.yaka.form === 'changing' && y.status === 'free' && flat(p, y) < 14 && canSee(p, y, m.doors)) {
+    if (m.yaka.form === 'changing' && y.status === 'free' && flat(p, y) < 14 && m.sees(p, y)) {
       const dx = y.x - p.x;
       const dz = y.z - p.z;
       const front = (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / (Math.hypot(dx, dz) || 1);
@@ -186,7 +189,7 @@ export class Bots {
     brain.fearUntil = m.now + 5;
     for (const o of m.players) {
       if (o === p || o.status !== 'free' || m.isMonster(o)) continue;
-      if (flat(o, p) < 14 && canSee(p, o, m.doors)) brain.suspicion.set(o.id, -5);
+      if (flat(o, p) < 14 && m.sees(p, o)) brain.suspicion.set(o.id, -5);
       else if (!brain.sure) brain.suspicion.set(o.id, Math.min(3, (brain.suspicion.get(o.id) || 0) + 0.02));
     }
   }
@@ -204,6 +207,7 @@ export class Bots {
       this.flee(brain, p, seen);
       return;
     }
+    if (this.lieLow(brain, p)) return;
     if (m.now < brain.pauseUntil) return;
     if (this.grabNearby(brain, p)) return;
     if (this.lightRoom(brain, p)) return;
@@ -212,6 +216,23 @@ export class Bots {
     if (this.accuse(brain, p)) return;
     this.useSmoke(brain, p);
     this.search(brain, p);
+  }
+
+  useTorch(brain, p) {
+    const m = this.match;
+    if (m.now < brain.torchAt) return;
+    brain.torchAt = m.now + 0.8 + this.random() * 1.6;
+    const wanted = !brain.fear && m.isDark(p);
+    if (wanted !== p.torch) m.command(p.id, { name: 'torch' });
+  }
+
+  lieLow(brain, p) {
+    const m = this.match;
+    if (!brain.hides || !brain.fear || p.torch || !m.isDark(p) || flat(p, brain.fear) < 5) return false;
+    if (brain.task === 'flee' && brain.path) return true;
+    brain.path = null;
+    brain.task = 'hide';
+    return true;
   }
 
   fight(brain, p, foe) {
@@ -475,8 +496,10 @@ export class Bots {
       this.hunt(brain, p);
       return;
     }
+    this.useTorch(brain, p);
     const prey = this.pickPrey(brain, p);
     if (prey && m.now > brain.calmUntil) {
+      if (this.snuff(brain, p)) return;
       if (m.canChange(p)) {
         brain.hunting = prey.id;
         brain.huntUntil = m.now + 16 + this.random() * 10;
@@ -540,14 +563,43 @@ export class Bots {
     const near = m.players.filter((o) => o !== p && o.status === 'free');
     for (const o of near) {
       const d = flat(o, p);
-      if (d >= bestD || Math.abs(o.y - p.y) > 1.5 || !canSee(p, o, m.doors)) continue;
-      const witnesses = near.filter((w) => w !== o && flat(w, p) < 13 && canSee(w, p, m.doors)).length;
+      if (d >= bestD || Math.abs(o.y - p.y) > 1.5 || !m.sees(p, o)) continue;
+      const witnesses = near.filter((w) => w !== o && flat(w, p) < 13 && m.sees(w, p)).length;
       const late = m.endsAt - m.now < 240 || m.masks.filter((k) => !k.placed).length <= 2;
       if (witnesses > (late ? 1 : 0)) continue;
       best = o;
       bestD = d;
     }
     return best;
+  }
+
+  snuff(brain, p) {
+    const m = this.match;
+    const room = roomAt(p.x, p.y, p.z);
+    const lamp = lampByRoom[room];
+    if (!lamp || !m.isLit(room) || flat(lamp, p) > 8) return false;
+    if (flat(lamp, p) < 1.8) {
+      p.yaw = yawTo(p, lamp);
+      m.snuffLamp(p, lamp);
+      brain.path = null;
+      return true;
+    }
+    if (brain.task !== 'snuff') {
+      brain.task = 'snuff';
+      brain.taskSince = m.now;
+    } else if (m.now - brain.taskSince > 7) return false;
+    this.go(brain, p, { x: lamp.x, y: p.y, z: lamp.z }, 1.3);
+    return true;
+  }
+
+  useDark(brain, p, target) {
+    const m = this.match;
+    if (m.yaka.darkAt > m.now) return;
+    const d = flat(p, target);
+    const { lamps, torches } = m.lightsNear(p);
+    const smoke = m.yaka.type === 'riri' && d < 5 && target.items.some((i) => i && i.kind === 'prop');
+    const flicker = m.yaka.type === 'mohini' && d < 10 && lamps.length + torches.length > 0;
+    if ((smoke || flicker) && this.random() < 0.12) m.command(p.id, { name: 'torch' });
   }
 
   stalk(brain, p) {
@@ -577,7 +629,7 @@ export class Bots {
     let bestD = Infinity;
     for (const o of near) {
       const d = flat(o, p) + Math.abs(o.y - p.y) * 3;
-      const visible = d < 20 && canSee(p, o, m.doors);
+      const visible = d < (m.torchOn(o) ? 28 : 20) && m.sees(p, o);
       const known = visible || (m.yaka.type === 'riri' && d < 14) || (m.yaka.type === 'mohini' && o.id === brain.hunting && d < 9);
       if (!known || d >= bestD || (brain.sated && d > 4)) continue;
       target = o;
@@ -588,6 +640,7 @@ export class Bots {
       brain.lastSeen = { x: target.x, y: target.y, z: target.z };
       if (m.phase === 'search' && m.now > brain.huntUntil) brain.sated = true;
       const lined = canSee(p, target, m.doors);
+      this.useDark(brain, p, target);
       const d = flat(p, target);
       p.yaw += turn(p.yaw, yawTo(p, target)) * 0.7;
       if (m.yaka.type === 'mahasona' && m.abilityReady(p) && lined && d > 3 && d < 8.5 && this.random() < 0.25) {
@@ -615,7 +668,9 @@ export class Bots {
       else this.go(brain, p, brain.lastSeen, 1);
       return;
     }
-    const watched = near.some((o) => flat(o, p) < 18 && canSee(o, p, m.doors));
+    const watched = near.some((o) => flat(o, p) < 18 && m.sees(o, p));
+    if (!watched && m.phase === 'search' && this.snuff(brain, p)) return;
+    if (watched && brain.sated && m.yaka.type === 'riri' && m.yaka.darkAt <= m.now) m.command(p.id, { name: 'torch' });
     if (!watched && m.canChange(p)) {
       brain.path = null;
       brain.lastSeen = null;

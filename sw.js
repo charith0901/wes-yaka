@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-b04c32f438';
+const CACHE = 'wes-yaka-9e62a69b7f';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -24,6 +24,7 @@ const FILES = [
   './images/guide/move.webp',
   './images/guide/place.webp',
   './images/guide/throw.webp',
+  './images/guide/torch.webp',
   './images/splash/night.webp',
   './images/splash/yaka.webp',
   './index.html',
@@ -75,6 +76,7 @@ const FILES = [
   './js/fx/quality.js',
   './js/fx/rain.js',
   './js/fx/sky.js',
+  './js/fx/torches.js',
   './js/lang.js',
   './js/main.js',
   './js/net/guest.js',

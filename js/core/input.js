@@ -4,6 +4,7 @@ const KEYS = {
   KeyQ: 'ability',
   KeyR: 'change',
   KeyG: 'drop',
+  KeyT: 'torch',
 };
 
 const MOVES = {

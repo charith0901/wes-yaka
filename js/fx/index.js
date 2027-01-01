@@ -6,7 +6,9 @@ import { createFootprints } from './footprints.js';
 import { createParticles } from './particles.js';
 import { buildRoofMap, createRain } from './rain.js';
 import { createSky } from './sky.js';
+import { createTorches } from './torches.js';
 
+export { BEAM_LENGTH } from './torches.js';
 export { createFramePacer, createQualityScaler } from './quality.js';
 export { adoptLit, configureRenderer, lit };
 
@@ -21,13 +23,17 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
   const fireflies = createFireflies(fireflyHomes, quality);
   const flames = createFlames(lamps.size + 8);
   const footprints = createFootprints();
-  group.add(sky.mesh, rain.group, particles.mesh, fireflies.mesh, flames.mesh, footprints.mesh);
+  const torches = createTorches(rooms);
+  lit(torches.material);
+  group.add(sky.mesh, rain.group, particles.mesh, fireflies.mesh, flames.mesh, footprints.mesh, torches.group);
   scene.add(group);
 
   let time = 0;
   let nextStrike = 9;
   let strike = 9;
   let smokeClock = 0;
+  let cloudClock = 0;
+  let torchPower = 0;
   let level = quality;
 
   function lightning(dt) {
@@ -55,6 +61,18 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
     }
   }
 
+  function billow(dt, clouds) {
+    cloudClock += dt;
+    if (!clouds.length || cloudClock < 0.1) return;
+    cloudClock = 0;
+    for (const [x, y, z] of clouds) particles.emit('shroud', { x, y: y + 1, z }, level === 'low' ? 0.5 : 1);
+  }
+
+  function stutter(flicker, x, z) {
+    if (!flicker || Math.hypot(x - flicker.x, z - flicker.z) > flicker.range) return 1;
+    return Math.sin(time * 47 + x) + Math.sin(time * 31 + z) > 0.1 ? 1 : 0.12;
+  }
+
   return {
     group,
     adopt: adoptLit,
@@ -63,8 +81,13 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
       camera.getWorldPosition(eye);
       const flash = view.calm ? 0 : lightning(dt);
       const sources = [...lamps.values()].filter((lamp) => lamp.on);
+      for (const lamp of sources) lamp.power = stutter(view.flicker, lamp.x, lamp.z);
+      torchPower += ((view.torch ? 1 : 0) - torchPower) * Math.min(1, dt * 22);
+      const own = torchPower < 0.02 ? 0 : torchPower * stutter(view.flicker, eye.x, eye.z);
+      torches.update((view.torches ?? []).map((torch) => ({ ...torch, power: stutter(view.flicker, torch.x, torch.z) })), eye, own);
+      billow(dt, view.clouds ?? []);
       const lights = [...sources, ...(view.lights ?? [])];
-      lighting.update(dt, time, { eye, sources: lights, blackout: world.blackout, flash });
+      lighting.update(dt, time, { eye, sources: lights, blackout: world.blackout, flash, nightSight: view.nightSight });
       sky.update(time, flash);
       rain.update(time, eye, flash);
       wisps(dt, sources);
@@ -82,7 +105,7 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
     },
     dispose() {
       scene.remove(group);
-      for (const part of [lighting, sky, rain, particles, fireflies, flames, footprints]) part.dispose();
+      for (const part of [lighting, sky, rain, particles, fireflies, flames, footprints, torches]) part.dispose();
     },
   };
 }
