@@ -55,3 +55,5 @@ export const RULES = {
   climbSeconds: 2.2,
   quote: { first: 14, every: 16, spread: 12, range: 16 },
 };
+
+export const HIDING = { upstairs: [0.6, 0.9], inside: 0.65, yard: 0.3, openRange: 12, chimeRange: 16 };

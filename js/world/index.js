@@ -3,6 +3,7 @@ import { Builder, tone } from './builder.js';
 import { createCarvings, createDoors } from './doors.js';
 import { createMaterials } from './materials.js';
 import { castPartly, createFrontToBack, createShadowCaster } from './merge.js';
+import { createStorage } from './storage.js';
 import { buildLampStands, buildProps } from './props.js';
 import { buildFloors, buildFrames, buildRoofs, buildStairs, buildWalls } from './structure.js';
 import { buildYard } from './yard.js';
@@ -77,6 +78,7 @@ export function createWorld({ scene, layout, quality = 'high' }) {
 
   const doors = createDoors({ layout, materials, group });
   const carvings = createCarvings({ layout, materials, doors, group });
+  const storage = createStorage({ materials, group });
   const bell = createBell(layout, materials, group);
   const lamps = new Map(layout.lamps.map((lamp) => [lamp.id, { ...lamp, on: false, power: 1 }]));
   const yard = layout.rooms.find((room) => room.id === 'yard').bounds;
@@ -109,6 +111,7 @@ export function createWorld({ scene, layout, quality = 'high' }) {
       if (lamp) lamp.on = Boolean(on);
     },
     setDoor: doors.set,
+    setContainer: storage.set,
     setMaskPlaced: carvings.place,
     setMaskSet: carvings.setNeeded,
     maskAnchor: carvings.anchor,
@@ -125,6 +128,7 @@ export function createWorld({ scene, layout, quality = 'high' }) {
       time += dt;
       if (doors.update(dt)) carvings.follow();
       carvings.update(dt, time);
+      storage.update(dt);
       bell.update(dt, time);
       const camera = view.camera;
       if (!camera) return;
@@ -140,6 +144,7 @@ export function createWorld({ scene, layout, quality = 'high' }) {
       carvings.dispose();
       group.traverse((child) => child.isMesh && child.geometry.dispose());
       doors.dispose();
+      storage.dispose();
       bell.dispose();
       caster.material.dispose();
       library.dispose();

@@ -1,5 +1,7 @@
 import { layout } from '../world/layout.js';
-import { CHATS, MASKS, ROLES, RULES, YAKA_TYPES, roleSeats, withLooks } from './rules.js';
+import { containerById, containers } from '../world/containers.js';
+import { pickHidingPlaces, reachPoint } from './hiding.js';
+import { CHATS, HIDING, MASKS, ROLES, RULES, YAKA_TYPES, roleSeats, withLooks } from './rules.js';
 import { canSee, canSeeBody, floorAt, isFree, move, roomAt, sightBlock, wallsCrossed } from './nav.js';
 
 const GRAVITY = 9.8;
@@ -49,6 +51,7 @@ export class Match {
     this.nextId = 1;
     this.itemsVersion = 1;
     this.doorsVersion = 1;
+    this.containersVersion = 1;
     this.shots = [];
     this.changes = [];
     this.prints = [];
@@ -63,28 +66,14 @@ export class Match {
     const chosen = count === 4 ? shuffle(MASKS, this.random).slice(0, 4) : MASKS;
     this.masks = MASKS.filter((id) => chosen.includes(id)).map((id) => ({ id, placed: false }));
     this.items = new Map();
-    const spots = this.pickMaskSpots(this.masks.length);
-    this.masks.forEach((mask, i) => this.addItem('mask', mask.id, spots[i]));
+    this.containers = Object.fromEntries(containers.map((c) => [c.id, { open: false, mask: null }]));
+    const places = pickHidingPlaces(this.masks.length, this.random, shuffle);
+    this.masks.forEach((mask, i) => {
+      const { container, spot } = places[i];
+      if (container) this.containers[container].mask = mask.id;
+      else this.addItem('mask', mask.id, spot);
+    });
     for (const spot of layout.throwSpots) this.addItem('prop', spot.type, spot, spot.id);
-  }
-
-  pickMaskSpots(count) {
-    const chosen = [];
-    const used = new Set();
-    const pool = shuffle(layout.maskSpots, this.random);
-    for (const spot of pool) {
-      const room = roomAt(spot.x, spot.y, spot.z);
-      if (chosen.length === count) break;
-      if (used.has(room) && room !== 'yard') continue;
-      if (chosen.some((c) => flat(c, spot) < 7)) continue;
-      used.add(room);
-      chosen.push(spot);
-    }
-    for (const spot of pool) {
-      if (chosen.length === count) break;
-      if (!chosen.includes(spot)) chosen.push(spot);
-    }
-    return chosen;
   }
 
   setupPlayers(list) {
@@ -140,7 +129,7 @@ export class Match {
         lastPrint: null,
         chatAt: -9,
         inbox: [],
-        seen: { items: 0, doors: 0 },
+        seen: { items: 0, doors: 0, containers: 0 },
       };
     });
     this.byId = new Map(this.players.map((p) => [p.id, p]));
@@ -420,7 +409,8 @@ export class Match {
       options.push({ verb, score: d - f * 1.2 + bias, ...extra });
     };
     if (!monster) {
-      for (const item of this.items.values()) consider(item, 'take', { item, mask: item.kind === 'mask' ? item.type : undefined }, RULES.reach, item.kind === 'mask' ? -0.8 : 0);
+      for (const item of this.items.values()) consider(reachPoint(item), 'take', { item, mask: item.kind === 'mask' ? item.type : undefined }, RULES.reach, item.kind === 'mask' ? -0.8 : 0);
+      for (const c of containers) if (!this.containers[c.id].open) consider(c.front, 'open', { container: c.id }, RULES.reach, -0.2);
       if (this.phase === 'search') {
         for (const l of layout.lamps) {
           const state = this.lamps[l.id];
@@ -460,6 +450,7 @@ export class Match {
     else if (found.verb === 'take') this.take(p, found.item);
     else if (found.verb === 'light') this.lightLamp(p, found.lamp);
     else if (found.verb === 'climb') this.climb(p, found.rope, found.up);
+    else if (found.container) this.openContainer(p, found.container);
     else if (found.verb === 'open' || found.verb === 'close') this.setDoor(p, found.door, found.verb === 'open');
     else if (found.verb === 'free' && !p.hold) p.hold = { start: this.now };
   }
@@ -471,6 +462,21 @@ export class Match {
     state.open = open;
     this.doorsVersion += 1;
     this.emit(open ? 'door_open' : 'door_close', doorOf[id], {}, { range: 20 });
+  }
+
+  openContainer(p, id) {
+    const state = this.containers[id];
+    if (!state || state.open) return;
+    const { hold, front, kind } = containerById[id];
+    state.open = true;
+    this.containersVersion += 1;
+    this.act(p, 'pick');
+    this.emit(`open_${kind}`, front, {}, { range: HIDING.openRange });
+    if (!state.mask) return;
+    const item = this.addItem('mask', state.mask, hold);
+    Object.assign(this.items.get(item), { container: id, yaw: hold.yaw, pitch: hold.pitch, scale: hold.scale });
+    state.mask = null;
+    this.emit('mask_chime', front, {}, { range: HIDING.chimeRange });
   }
 
   take(p, item) {
@@ -1276,7 +1282,11 @@ export class Match {
     }
     if (me.seen.items !== this.itemsVersion) {
       me.seen.items = this.itemsVersion;
-      view.items = [...this.items.values()].map((i) => ({ id: i.id, kind: i.kind, type: i.type, x: round(i.x), y: round(i.y), z: round(i.z) }));
+      view.items = [...this.items.values()].map((i) => ({ id: i.id, kind: i.kind, type: i.type, x: round(i.x), y: round(i.y), z: round(i.z), ...(i.container && { yaw: round(i.yaw), pitch: i.pitch, scale: i.scale }) }));
+    }
+    if (me.seen.containers !== this.containersVersion) {
+      me.seen.containers = this.containersVersion;
+      view.opened = containers.filter((c) => this.containers[c.id].open).map((c) => c.id);
     }
     if (me.seen.doors !== this.doorsVersion) {
       me.seen.doors = this.doorsVersion;

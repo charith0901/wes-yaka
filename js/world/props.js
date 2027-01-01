@@ -1,4 +1,5 @@
 import { tone } from './builder.js';
+import { containers, facing } from './containers.js';
 
 const TEAK = tone('#d8b494');
 const OLD = tone('#a08874');
@@ -32,6 +33,25 @@ function carvedFace(b, x, y, z, w, h, part = [0.05, 0.03, 0.95, 0.5], color = TE
 
 function sack(b, x, y, z, r, h, lean = 0) {
   b.at(x, y, z, lean, () => b.lathe('cloth', 0, 0, 0, [[r * 0.8, 0], [r, h * 0.2], [r * 0.95, h * 0.55], [r * 0.62, h * 0.8], [r * 0.2, h * 0.9], [r * 0.34, h]], 8, { color: JUTE, foot: 0.5 }));
+}
+
+function crate(b, w, d, y0, y1, color, wall = 0.05) {
+  const h = y1 - y0;
+  const y = (y0 + y1) / 2;
+  b.box('darkWood', 0, y0 + 0.03, 0, w, 0.06, d, { color: EBONY });
+  for (const side of [-1, 1]) {
+    b.box('darkWood', side * (w / 2 - wall / 2), y, 0, wall, h, d, { color });
+    b.box('darkWood', 0, y, side * (d / 2 - wall / 2), w - wall * 2, h, wall, { color });
+  }
+}
+
+function cabinet(b, w, d, y0, y1, shelves) {
+  const h = y1 - y0;
+  const y = (y0 + y1) / 2;
+  b.box('darkWood', 0, y, -d / 2 + 0.02, w, h, 0.04, { color: EBONY });
+  for (const side of [-1, 1]) b.box('darkWood', side * (w / 2 - 0.02), y, 0, 0.04, h, d, { color: OLD });
+  for (const at of [y0 + 0.015, y1 - 0.015]) b.box('darkWood', 0, at, 0, w, 0.03, d, { color: OLD });
+  for (const at of shelves) b.box('darkWood', 0, at, -0.02, w - 0.08, 0.03, d - 0.08, { color: OLD });
 }
 
 const draw = {
@@ -78,11 +98,17 @@ const draw = {
     b.lathe('darkWood', 0, 0, 0, [[0.3, 0], [0.28, 0.08], [0.08, 0.14], [0.13, 0.3], [0.07, 0.45], [0.16, h - 0.1]], 10, { color: TEAK, foot: 0.5 });
     b.lathe('darkWood', 0, h - 0.08, 0, [[w * 0.44, 0], [w * 0.5, 0.03], [w * 0.5, 0.08]], 18, { color: TEAK });
   },
-  chest(b, w, d, h) {
-    b.box('darkWood', 0, h * 0.4, 0, w, h * 0.72, d, { color: TEAK });
-    b.box('darkWood', 0, h * 0.88, 0, w + 0.02, h * 0.24, d + 0.02, { color: OLD });
-    for (const x of [-0.36, 0, 0.36]) b.box('metal', x * w, h * 0.5, d / 2 + 0.008, 0.05, h * 0.98, 0.02, { color: BRASS });
-    b.box('metal', 0, h * 0.72, d / 2 + 0.02, 0.14, 0.16, 0.03, { color: BRASS });
+  chest(b, w, d, h, prop) {
+    const body = prop ? h * 0.76 : h * 0.72;
+    if (prop) {
+      crate(b, w, d, 0.04, body, OLD);
+    } else {
+      b.box('darkWood', 0, h * 0.4, 0, w, h * 0.72, d, { color: TEAK });
+      b.box('darkWood', 0, h * 0.88, 0, w + 0.02, h * 0.24, d + 0.02, { color: OLD });
+    }
+    const strap = prop ? body : h * 0.98;
+    for (const x of [-0.36, 0, 0.36]) b.box('metal', x * w, strap / 2, d / 2 + 0.008, 0.05, strap, 0.02, { color: BRASS });
+    b.box('metal', 0, h * 0.68, d / 2 + 0.02, 0.14, 0.14, 0.03, { color: BRASS });
     carvedFace(b, -w * 0.18, h * 0.38, d / 2 + 0.006, w * 0.28, h * 0.52);
     carvedFace(b, w * 0.18, h * 0.38, d / 2 + 0.006, w * 0.28, h * 0.52);
   },
@@ -105,7 +131,7 @@ const draw = {
     b.box('planks', 0, h - 0.03, 0, w, 0.06, d, { color: TEAK });
     for (const side of [-1, 1]) {
       b.box('darkWood', side * (w / 2 - 0.25), h / 2 - 0.03, 0, 0.44, h - 0.06, d * 0.9, { color: OLD });
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < (side > 0 ? 2 : 3); i++) {
         b.box('darkWood', side * (w / 2 - 0.25), 0.16 + i * 0.22, d * 0.45 + 0.01, 0.36, 0.18, 0.02, { color: TEAK });
         b.box('metal', side * (w / 2 - 0.25), 0.16 + i * 0.22, d * 0.45 + 0.03, 0.08, 0.02, 0.02, { color: BRASS });
       }
@@ -133,12 +159,34 @@ const draw = {
     }
   },
   almirah(b, w, d, h) {
-    b.box('darkWood', 0, h / 2 + 0.04, 0, w * 0.95, h - 0.16, d * 0.94, { color: OLD });
+    cabinet(b, w * 0.95, d * 0.94, 0.14, h - 0.1, [h * 0.22, h * 0.43, h * 0.7]);
     b.box('darkWood', 0, h - 0.05, 0, w, 0.1, d, { color: TEAK });
     b.box('darkWood', 0, 0.08, 0, w, 0.12, d, { color: TEAK });
-    for (const side of [-1, 1]) {
-      carvedFace(b, side * w * 0.23, h / 2 + 0.03, d * 0.47 + 0.006, w * 0.44, h - 0.32, [0.02, 0.01, 0.98, 0.99], TEAK);
-      b.lathe('metal', side * 0.05, h * 0.5, d * 0.47 + 0.03, [[0.01, 0], [0.024, 0.03], [0.01, 0.06]], 6, { color: BRASS });
+  },
+  washstand(b, w, d, h) {
+    cabinet(b, w * 0.95, d * 0.94, 0.1, h - 0.1, []);
+    b.box('planks', 0, h - 0.05, 0, w, 0.08, d, { color: TEAK });
+    b.box('darkWood', 0, 0.06, 0, w, 0.1, d, { color: TEAK });
+    b.lathe('clay', -w * 0.12, h - 0.01, 0, [[0.1, 0], [0.2, 0.05], [0.25, 0.14], [0.27, 0.15], [0.23, 0.14]], 14, { color: CLAY, cover: false });
+    b.disc('clay', -w * 0.12, h + 0.08, 0, 0.21, 14, { color: tone('#2c3c44') });
+    pot(b, w * 0.34, h - 0.01, -d * 0.1, 0.11);
+  },
+  birdBox(b, w, d, h) {
+    b.box('darkWood', 0, 0.58, 0, 0.11, 1.16, 0.11, { color: OLD });
+    b.within(b.matrix.clone().identity().setPosition(0, 1.12, 0), () => cabinet(b, w * 0.9, d * 0.9, 0.04, 0.56, []));
+    for (const side of [-1, 1]) b.box('planks', side * w * 0.28, h - 0.13, 0, w * 0.72, 0.03, d * 1.2, { roll: -side * 0.5, color: OLD });
+    b.box('darkWood', 0, 1.1, d * 0.52, w * 0.7, 0.03, 0.14, { color: TEAK });
+  },
+  dresser(b, w, d, h) {
+    legs(b, w, d, 0.16, 0.1);
+    b.box('darkWood', 0, h * 0.42, 0, w * 0.94, h * 0.52, d * 0.94, { color: OLD });
+    b.box('darkWood', 0, h * 0.92, 0, w * 0.94, h * 0.08, d * 0.94, { color: OLD });
+    b.box('darkWood', 0, h * 0.78, -d * 0.44, w * 0.94, h * 0.24, 0.04, { color: EBONY });
+    for (const side of [-1, 1]) b.box('darkWood', side * w * 0.445, h * 0.78, 0, w * 0.05, h * 0.22, d * 0.94, { color: OLD });
+    b.box('planks', 0, h - 0.02, 0, w, 0.04, d, { color: TEAK });
+    for (const y of [0.25, 0.47]) {
+      b.box('darkWood', 0, h * y + h * 0.06, d * 0.47 + 0.01, w * 0.84, h * 0.2, 0.02, { color: TEAK });
+      for (const side of [-1, 1]) b.box('metal', side * w * 0.2, h * y + h * 0.06, d * 0.47 + 0.03, 0.1, 0.025, 0.02, { color: BRASS });
     }
   },
   bed(b, w, d, h) {
@@ -336,33 +384,29 @@ function rotateX(b, x, y, z) {
   return matrix.setPosition(x, y, z);
 }
 
-function facing(prop, layout) {
-  const room = layout.rooms.find(({ id, bounds, y }) => id !== 'yard' && Math.abs(y - prop.y) < 1 && prop.x > bounds.x0 && prop.x < bounds.x1 && prop.z > bounds.z0 && prop.z < bounds.z1);
-  const gaps = room
-    ? [
-        [prop.z - prop.d / 2 - room.bounds.z0, 0],
-        [room.bounds.x1 - prop.x - prop.w / 2, -Math.PI / 2],
-        [room.bounds.z1 - prop.z - prop.d / 2, Math.PI],
-        [prop.x - prop.w / 2 - room.bounds.x0, Math.PI / 2],
-      ]
-    : [[0, 0]];
-  const usable = gaps.filter(([, yaw]) => {
-    const sideways = Math.abs(Math.sin(yaw)) > 0.5;
-    return sideways ? prop.d >= prop.w * 0.9 : prop.w >= prop.d * 0.9;
-  });
-  return (usable.length ? usable : gaps).sort((a, b) => a[0] - b[0])[0][1];
-}
-
 export function buildProps(builder, layout) {
   for (const prop of layout.props) {
     const paint = draw[prop.type];
     if (!paint) continue;
     const outside = prop.y > -1 && (Math.abs(prop.x) > 14.5 || prop.z > 15.5 || prop.z < -12.5);
     builder.zone = prop.y < -1 ? 'cellar' : outside ? 'yard' : prop.y > 3 ? 'upperStuff' : prop.type === 'pillar' ? (prop.z > 10 ? 'front' : 'back') : prop.z >= 6 ? 'frontStuff' : 'backStuff';
-    const yaw = prop.type === 'stairPanel' || prop.type === 'armchair' ? 0 : facing(prop, layout);
+    const yaw = prop.type === 'stairPanel' || prop.type === 'armchair' ? 0 : facing(prop);
     const turned = prop.type === 'rail' ? prop.d > prop.w : Math.abs(Math.sin(yaw)) > 0.5;
     const angle = prop.type === 'rail' ? (turned ? Math.PI / 2 : 0) : yaw;
     builder.at(prop.x, prop.y, prop.z, angle + (prop.yaw || 0), () => paint(builder, turned ? prop.d : prop.w, turned ? prop.w : prop.d, prop.h, prop));
+  }
+  buildCurtainRods(builder);
+}
+
+function buildCurtainRods(builder) {
+  for (const { kind, shape, x, y, z, yaw } of containers) {
+    if (kind !== 'curtain') continue;
+    const { w, h, z: out } = shape.cloth;
+    builder.zone = 'frontStuff';
+    builder.at(x, y, z, yaw, () => {
+      builder.tube('metal', [[-w / 2 - 0.08, h, out], [w / 2 + 0.08, h, out]], 0.018, 6, { color: BRASS });
+      for (const side of [-1, 1]) builder.box('darkWood', side * (w / 2 + 0.05), h, out / 2 + 0.05, 0.04, 0.05, out - 0.08, { color: TEAK });
+    });
   }
 }
 
