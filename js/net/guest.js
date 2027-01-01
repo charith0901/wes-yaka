@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { ViewReader } from './delta.js';
 import { cleanCode, openPeer, peerIdFor } from './peer.js';
 import { Voice } from './voice.js';
 
@@ -14,6 +15,7 @@ export class GuestSession {
     this.heardAt = Date.now();
     this.beatAt = Date.now();
     this.loadingUntil = 0;
+    this.reader = new ViewReader();
   }
 
   async open() {
@@ -43,7 +45,7 @@ export class GuestSession {
       };
       this.peer.on('error', (error) => finish(new Error(error.type === 'peer-unavailable' ? 'wrongCode' : 'connection')));
       this.link = this.peer.connect(peerIdFor(this.code), { reliable: true, serialization: 'json' });
-      this.link.on('open', () => this.send({ t: 'hello', name: this.name }));
+      this.link.on('open', () => this.send({ t: 'hello', name: this.name, changes: true }));
       this.link.on('error', () => finish(new Error('connection')));
       this.link.on('close', () => {
         finish(new Error('connection'));
@@ -74,8 +76,10 @@ export class GuestSession {
       this.voice.setPeers(message.peers);
     } else if (message.t === 'start') {
       this.loadingUntil = Date.now() + config.room.loadingSeconds * 1000;
+      this.reader = new ViewReader();
       this.on.start({ me: message.me, players: message.players });
-    } else if (message.t === 'view') this.on.view(message.v);
+    } else if (message.t === 'v') this.on.view(this.reader.read(message));
+    else if (message.t === 'view') this.on.view(message.v);
     else if (message.t === 'toast') this.on.toast(message.key, message.params);
     else if (message.t === 'closed') this.lost();
   }

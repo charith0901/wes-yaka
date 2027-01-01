@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isPhone } from '../fx/quality.js';
 import { BONE_INDEX } from './rig.js';
 
 // Size in bytes and start of the SHA-1 of each models/<kind>.glb.gz, written by tools/pack.mjs.
@@ -104,7 +105,16 @@ function readGeometry(file, buffer, node) {
 }
 
 const pictures = new Map();
-const decode = (blob) => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const AS_STORED = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+
+// A phone gets pictures of half the width and height, which take a quarter of the graphics memory.
+async function decode(blob) {
+  const picture = await createImageBitmap(blob, AS_STORED);
+  if (!isPhone()) return picture;
+  const small = await createImageBitmap(picture, { ...AS_STORED, resizeWidth: picture.width / 2, resizeHeight: picture.height / 2, resizeQuality: 'high' });
+  picture.close();
+  return small;
+}
 
 async function readTexture(file, buffer, info, color) {
   const { json, start } = file;
