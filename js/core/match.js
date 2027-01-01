@@ -42,7 +42,6 @@ export class Match {
     this.clock = 0;
     this.phase = 'search';
     this.endsAt = RULES.matchSeconds;
-    this.cellarOpensAt = Infinity;
     this.result = null;
     this.vote = null;
     this.bellUsed = false;
@@ -156,6 +155,14 @@ export class Match {
     return this.isYaka(p) && this.yaka.form === 'yaka';
   }
 
+  get hitLimit() {
+    return this.phase === 'escape' ? RULES.rage.hits[this.players.length] : RULES.hitsToBeat;
+  }
+
+  get cellarOpening() {
+    return this.doors.cellar.open || this.players.some((p) => p.hold?.door);
+  }
+
   get villagers() {
     return this.players.filter((p) => !this.isYaka(p));
   }
@@ -230,11 +237,11 @@ export class Match {
     if (p.status === 'firefly') return RULES.fireflySpeed;
     if (p.stunUntil > this.now) return 0;
     if (this.isYaka(p) && this.yaka.form === 'changing') return 0.8;
-    let speed = this.isMonster(p) ? RULES.yakaSpeed[this.yaka.type] : this.phase === 'escape' ? RULES.escapeSpeed : RULES.villagerSpeed;
+    let speed = this.isMonster(p) ? RULES.yakaSpeed[this.yaka.type] : RULES.villagerSpeed;
     if (this.isMonster(p)) {
       const crowd = RULES.crowd[this.players.length];
       if (crowd) speed *= crowd.speed;
-      if (this.roomOf(p) === 'cellar') speed *= crowd ? crowd.cellarSlow : RULES.cellarSlow;
+      if (this.cellarOpening) speed *= RULES.rage.speed[this.players.length];
     }
     if (p.drumUntil > this.now) speed *= 0.75;
     if (p.boostUntil > this.now && !this.isMonster(p)) speed *= RULES.drum.boost;
@@ -428,7 +435,8 @@ export class Match {
     }
     for (const d of layout.doors) {
       const state = this.doors[d.id];
-      if (d.kind === 'arch' || d.kind === 'cellar' || state.broken) continue;
+      if (d.kind === 'arch' || state.broken) continue;
+      if (d.kind === 'cellar' && (this.isYaka(p) || (this.cellarOpening && !p.hold?.door))) continue;
       if (d.id === layout.attic.door && this.prisoners().length) {
         if (p.status !== 'attic' && !this.isMonster(p)) consider(d, 'free', {}, 2.2, -0.9);
         continue;
@@ -451,13 +459,15 @@ export class Match {
     else if (found.verb === 'light') this.lightLamp(p, found.lamp);
     else if (found.verb === 'climb') this.climb(p, found.rope, found.up);
     else if (found.container) this.openContainer(p, found.container);
-    else if (found.verb === 'open' || found.verb === 'close') this.setDoor(p, found.door, found.verb === 'open');
+    else if (found.door === 'cellar') {
+      if (!p.hold) p.hold = { start: this.now, door: true };
+    } else if (found.verb === 'open' || found.verb === 'close') this.setDoor(p, found.door, found.verb === 'open');
     else if (found.verb === 'free' && !p.hold) p.hold = { start: this.now };
   }
 
   setDoor(p, id, open) {
     const state = this.doors[id];
-    if (!state || state.locked || state.broken || state.open === open) return;
+    if (!state || id === 'cellar' || state.locked || state.broken || state.open === open) return;
     if (!open && this.players.some((o) => o.status === 'free' && flat(o, doorOf[id]) < 0.75 && Math.abs(o.y - doorOf[id].y) < 1.5)) return;
     state.open = open;
     this.doorsVersion += 1;
@@ -477,6 +487,15 @@ export class Match {
     Object.assign(this.items.get(item), { container: id, yaw: hold.yaw, pitch: hold.pitch, scale: hold.scale });
     state.mask = null;
     this.emit('mask_chime', front, {}, { range: HIDING.chimeRange });
+  }
+
+  openCellar(p) {
+    if (this.phase !== 'escape' || this.doors.cellar.open || this.isYaka(p)) return;
+    this.doors.cellar.open = true;
+    this.doorsVersion += 1;
+    this.act(p, 'pick');
+    this.emit('cellar_open', layout.cellarDoor);
+    this.toast('toast.cellarOpen');
   }
 
   take(p, item) {
@@ -579,7 +598,7 @@ export class Match {
   startEscape() {
     this.phase = 'escape';
     this.endsAt = this.now + RULES.escapeSeconds;
-    this.cellarOpensAt = this.now + RULES.cellarOpenSeconds;
+    this.doors.cellar.locked = false;
     for (const lamp of Object.values(this.lamps)) lamp.until = 0;
     this.emit('blackout');
     const p = this.byId.get(this.yaka.id);
@@ -827,7 +846,7 @@ export class Match {
 
   catchPlayer(yaka, target) {
     if (target.status !== 'free' || this.isYaka(target)) return;
-    const pause = RULES.catchPause[this.players.length];
+    const pause = RULES.catchPause[this.players.length] * (this.phase === 'escape' ? RULES.rage.catchPause : 1);
     this.yaka.catchAt = this.now + pause;
     yaka.slowUntil = this.now + pause;
     yaka.slowBy = 0.25;
@@ -896,7 +915,7 @@ export class Match {
       p.slowBy = RULES.thrown.slow;
     }
     this.emit('yaka_hit', p, {}, { range: 24 });
-    if (this.yaka.hits >= RULES.hitsToBeat) this.beatYaka(p);
+    if (this.yaka.hits >= this.hitLimit) this.beatYaka(p);
   }
 
   beatYaka(p) {
@@ -938,7 +957,13 @@ export class Match {
   }
 
   inCellar(p) {
-    return p.status === 'free' && this.roomOf(p) === 'cellar';
+    if (p.status !== 'free' || p.z > layout.cellarDoor.z - 0.6) return false;
+    const room = this.roomOf(p);
+    return room === 'cellar' || room === 'cellarStair';
+  }
+
+  checkEscaped() {
+    if (this.phase === 'escape' && this.villagers.some((v) => this.inCellar(v))) this.finish('villagers', 'escaped');
   }
 
   finish(winner, reason) {
@@ -975,20 +1000,13 @@ export class Match {
     this.tickShots(dt);
     this.tickWorld();
     this.tickQuotes();
-    if (this.phase === 'escape' && !this.doors.cellar.open && this.now >= this.cellarOpensAt) {
-      this.doors.cellar.locked = false;
-      this.doors.cellar.open = true;
-      this.doorsVersion += 1;
-      this.emit('cellar_open', layout.cellarDoor);
-    }
+    this.checkEscaped();
+    if (this.result) return;
     if (!this.minuteWarned && this.phase === 'search' && this.endsAt - this.now <= 60) {
       this.minuteWarned = true;
       this.toast('toast.minuteLeft');
     }
-    if (this.now >= this.endsAt) {
-      const saved = this.phase === 'escape' && this.villagers.some((v) => this.inCellar(v));
-      this.finish(saved ? 'villagers' : 'yaka', saved ? 'escaped' : 'cellarEmpty');
-    }
+    if (this.now >= this.endsAt) this.finish('yaka', 'cellarEmpty');
   }
 
   tickPlayers(dt) {
@@ -1070,15 +1088,22 @@ export class Match {
     }
   }
 
+  holdSeconds(found) {
+    if (found?.verb === 'free') return RULES.freeHoldSeconds;
+    return found?.door === 'cellar' ? RULES.cellarHoldSeconds[this.players.length] : 0;
+  }
+
   tickHold(p) {
     const found = this.prompt(p);
-    if (!found || found.verb !== 'free') {
+    const seconds = this.holdSeconds(found);
+    if (!seconds) {
       p.hold = null;
       return;
     }
-    if (this.now - p.hold.start >= RULES.freeHoldSeconds) {
+    if (this.now - p.hold.start >= seconds) {
       p.hold = null;
-      this.freePrisoners(p);
+      if (found.verb === 'free') this.freePrisoners(p);
+      else this.openCellar(p);
     }
   }
 
@@ -1271,7 +1296,7 @@ export class Match {
         changeTo: y.form === 'changing' ? y.changeTo : undefined,
         change: y.form === 'changing' ? round((this.now - y.changeStart) / RULES.changeSeconds) : 0,
         canChange: this.canChange(me),
-        hits: y.hits,
+        hits: Math.floor((y.hits * RULES.hitsToBeat) / this.hitLimit),
       });
       if (monster && y.type === 'riri') {
         view.me.prints = this.prints
@@ -1307,7 +1332,8 @@ export class Match {
   promptView(p, found) {
     const out = { verb: found.verb };
     if (found.mask) out.mask = found.mask;
-    if (found.verb === 'free') out.hold = p.hold ? round((this.now - p.hold.start) / RULES.freeHoldSeconds) : 0;
+    const seconds = this.holdSeconds(found);
+    if (seconds) out.hold = p.hold ? round((this.now - p.hold.start) / seconds) : 0;
     return out;
   }
 
