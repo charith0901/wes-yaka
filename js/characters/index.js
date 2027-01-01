@@ -3,13 +3,13 @@ import { Character } from './character.js';
 import { Hands } from './hands.js';
 import { Firefly } from './firefly.js';
 import { createSmoke } from './effects.js';
-import { fetchModels, loadModels, useModels } from './model.js';
+import { fetchModels, loadModel, loadModels, useModels } from './model.js';
 import { ROLE_IDS } from './villagers.js';
 import { YAKA_IDS } from './yakas.js';
 import { MASK_IDS } from './masks.js';
 import { createMask, createMaskCarving, createProp, setItemQuality } from './items.js';
 
-export { fetchModels, loadModels, useModels };
+export { fetchModels, loadModel, loadModels, useModels };
 export { ROLE_IDS, YAKA_IDS, MASK_IDS, createMask, createMaskCarving, createProp };
 
 function level(quality) {

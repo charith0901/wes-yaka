@@ -4,9 +4,9 @@ import { floorAt, move, prepareNavigation, roomAt, sightBlock } from './nav.js';
 import { RULES } from './rules.js';
 import { Actors } from './actors.js';
 import { Input } from './input.js';
+import { sharedRenderer } from './renderer.js';
 import {
   BEAM_LENGTH,
-  configureRenderer,
   createFramePacer,
   createFx,
   createHands,
@@ -50,16 +50,6 @@ const OWN_STATE = { attic: 'caught', firefly: 'becameFirefly', store: 'locked' }
 const MENU_FPS = 30;
 const roomInfo = Object.fromEntries(layout.rooms.map((r) => [r.id, r]));
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-
-let shared = null;
-
-const sharedRenderer = (canvas) => {
-  if (!shared) {
-    shared = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
-    configureRenderer(shared);
-  }
-  return shared;
-};
 
 export class Game {
   constructor({ canvas, ui, audio, session, info, texts }) {

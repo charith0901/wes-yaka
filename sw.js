@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-594f9aa842';
+const CACHE = 'wes-yaka-77062d4962';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -46,6 +46,7 @@ const FILES = [
   './js/characters/character.js',
   './js/characters/effects.js',
   './js/characters/firefly.js',
+  './js/characters/gestures.js',
   './js/characters/hands.js',
   './js/characters/index.js',
   './js/characters/items.js',
@@ -59,6 +60,7 @@ const FILES = [
   './js/characters/yakas.js',
   './js/config.js',
   './js/core/actors.js',
+  './js/core/camp.js',
   './js/core/game.js',
   './js/core/hiding.js',
   './js/core/host-worker.js',
@@ -66,6 +68,7 @@ const FILES = [
   './js/core/kit.js',
   './js/core/match.js',
   './js/core/nav.js',
+  './js/core/renderer.js',
   './js/core/rules.js',
   './js/core/runner.js',
   './js/fx/footprints.js',
@@ -103,6 +106,7 @@ const FILES = [
   './js/ui/screens.js',
   './js/ui/wheel.js',
   './js/world/builder.js',
+  './js/world/campfire.js',
   './js/world/containers.js',
   './js/world/doors.js',
   './js/world/index.js',
