@@ -89,6 +89,7 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
       const lights = [...sources, ...(view.lights ?? [])];
       lighting.update(dt, time, { eye, sources: lights, blackout: world.blackout, flash, nightSight: view.nightSight });
       sky.update(time, flash);
+      rain.group.visible = !view.dry;
       rain.update(time, eye, flash);
       wisps(dt, sources);
       particles.update(dt, eye, 0.3 + flash + (sources.length ? 0.2 : 0));

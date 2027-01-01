@@ -25,6 +25,8 @@ export function createUI({ root, on }) {
   let panels = [];
   let wheel = null;
   let pauseOpen = false;
+  let tagNodes = [];
+  let tagSpots = new Map();
 
   const save = () => {
     try {
@@ -120,7 +122,37 @@ export function createUI({ root, on }) {
     screen.node = build ? build(ctx, screen.data) : null;
     if (screen.name === 'lobby') screens.lobbyReady(screen.node, screen.data);
     screenLayer.replaceChildren(...(screen.node ? [screen.node] : []));
+    tagNodes = screen.name === 'lobby' ? [...screen.node.querySelectorAll('.campTag')].map((node) => {
+      const { width, height } = node.lastChild.getBoundingClientRect();
+      return { node, half: width / 2, tall: height };
+    }) : [];
+    moveTags();
   }
+
+  function moveTags() {
+    const rows = [-Infinity, -Infinity];
+    const tags = tagNodes.map((tag) => ({ ...tag, spot: tagSpots.get(tag.node.dataset.id) }));
+    for (const { node, spot } of tags) node.hidden = !spot;
+    for (const { node, half, tall, spot } of tags.filter((tag) => tag.spot).sort((a, b) => a.spot.x - b.spot.x)) {
+      const x = Math.min(window.innerWidth - half - 4, Math.max(half + 4, spot.x));
+      const row = spot.shown && x - half < rows[0] ? 1 : 0;
+      rows[row] = x + half + 3;
+      node.classList.toggle('shown', spot.shown);
+      node.style.transform = `translate(${x.toFixed(1)}px, ${(spot.y - row * (tall + 3)).toFixed(1)}px)`;
+    }
+  }
+
+  function placeTags(list) {
+    tagSpots = new Map(list.map((spot) => [spot.id, spot]));
+    moveTags();
+  }
+
+  function campFrame() {
+    const box = (name) => (screen.name === 'lobby' ? screen.node.querySelector(name).getBoundingClientRect() : null);
+    return { top: box('.lobbyHead')?.bottom ?? 60, bottom: box('.lobbyFoot')?.top ?? window.innerHeight - 110 };
+  }
+
+  const showCamp = (on) => ui.classList.toggle('camp', on);
 
   function drawPanels() {
     panelLayer.replaceChildren(...panels.map((panel) => (panel.message
@@ -271,7 +303,7 @@ export function createUI({ root, on }) {
   relabel();
 
   return {
-    showScreen, message, toast, toggleWheel, toggleMap, setPause, updateHud, isBlocking,
+    showScreen, message, toast, placeTags, campFrame, showCamp, toggleWheel, toggleMap, setPause, updateHud, isBlocking,
     chat: hud.chat,
     setStick: hud.setStick,
     fullscreen: ctx.fullscreen,

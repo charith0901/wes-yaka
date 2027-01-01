@@ -199,16 +199,14 @@ export function updateLoading(node, { progress = 0, stage, loaded, size, slow })
   find('wick').setAttribute('aria-valuenow', percent);
 }
 
-function seat(ctx, player, canRemove) {
-  const tag = player.isMe ? t('lobby.you') : '';
-  return h('div', { class: `seat ${player.isMe ? 'me' : ''}` },
+function campTag(ctx, player, canRemove) {
+  const mark = player.isHost ? ['crown', t('lobby.host')] : player.isBot ? ['bot', t('lobby.bot')] : null;
+  return h('div', { class: `campTag ${player.isMe ? 'me' : ''}`, 'data-id': player.id, title: t(`role.${player.role}`) },
     pic(portrait(player.role, player.look)),
-    h('span', { class: 'who' },
-      h('b', null, player.name),
-      h('small', null, [t(`role.${player.role}`), tag].filter(Boolean).join(' · '))),
-    player.isBot && !canRemove ? h('span', { class: 'tag', title: t('lobby.bot'), html: icon('bot') }) : null,
-    player.isHost ? h('span', { class: 'tag', title: t('lobby.host'), html: icon('crown') }) : null,
-    canRemove ? round('close', t('lobby.removeBot'), () => ctx.emit('removeBot', { id: player.id }), 'kick') : null);
+    h('div', { class: 'campName' },
+      mark ? h('span', { class: 'tag', title: mark[1], html: icon(mark[0]) }) : null,
+      h('b', { 'aria-label': player.isMe ? `${player.name}, ${t('lobby.you')}` : undefined }, player.name),
+      canRemove ? round('close', `${t('lobby.removeBot')}: ${player.name}`, () => ctx.emit('removeBot', { id: player.id }), 'kick') : null));
 }
 
 export function lobbyScreen(ctx, data) {
@@ -217,36 +215,36 @@ export function lobbyScreen(ctx, data) {
   const people = players.filter((player) => !player.isMe && !player.isBot).map((player) => player.role);
   const taken = new Set(ROLES.filter((id) => people.filter((other) => other === id).length >= roleSeats));
   const ready = players.length >= min;
-  const seats = players.map((player) => seat(ctx, player, isHost && player.isBot));
-  for (let index = players.length; index < max; index += 1) {
-    seats.push(isHost
-      ? h('button', { class: 'seat empty', type: 'button', 'aria-label': t('lobby.addBot'), title: t('lobby.addBot'), onclick: () => ctx.emit('addBot'), html: icon('plus') + icon('bot') })
-      : h('div', { class: 'seat empty' }, t('lobby.empty')));
-  }
   const role = me?.role ?? ROLES[0];
+  const wait = !ready ? t('lobby.waitPlayers') : isHost ? '' : t('lobby.waitHost');
   return h('div', { class: 'screen lobby' },
+    h('div', { class: 'scene', html: backdrop() }),
+    h('div', { class: 'campTags' }, ...players.map((player) => campTag(ctx, player, isHost && player.isBot))),
     h('div', { class: 'lobbyHead' },
       round('back', t('menu.back'), () => ctx.emit('leave')),
       code ? h('span', { class: 'codeText', 'aria-label': t('menu.code') }, code) : null,
       code ? button('share', t('lobby.share'), () => ctx.share(code, link)) : h('h2', null, t('menu.solo')),
       h('span', { class: 'space' }),
+      h('span', { class: 'headCount', html: icon('people') }, h('b', null, `${players.length}/${max}`)),
+      isHost && players.length < max
+        ? h('button', { class: 'btn addBot', type: 'button', 'aria-label': t('lobby.addBot'), title: t('lobby.addBot'), onclick: () => ctx.emit('addBot'), html: icon('plus') + icon('bot') })
+        : null,
       langButton()),
-    h('div', { class: 'seats' }, ...seats),
-    h('div', { class: 'picker' },
-      h('div', { class: 'roles', 'aria-label': t('lobby.pick') }, ...ROLES.map((id) => h('button', {
-        type: 'button', disabled: taken.has(id), 'aria-pressed': String(id === role),
-        'aria-label': taken.has(id) ? `${t(`role.${id}`)}, ${t('lobby.taken')}` : t(`role.${id}`),
-        onclick: () => ctx.emit('pickRole', { role: id }), html: portrait(id)
-      }))),
-      h('div', { class: 'roleInfo', html: icon(role) },
-        h('div', null, h('b', null, t(`role.${role}`)), h('span', null, t(`ability.${role}`))))),
     h('div', { class: 'lobbyFoot' },
-      h('span', { class: 'label' }, !ready ? t('lobby.waitPlayers') : isHost ? '' : t('lobby.waitHost')),
-      isHost ? button('door', t('menu.start'), () => ctx.emit('start'), 'primary') : null));
+      h('div', { class: 'picker' },
+        h('div', { class: 'roles', 'aria-label': t('lobby.pick') }, ...ROLES.map((id) => h('button', {
+          type: 'button', disabled: taken.has(id), 'aria-pressed': String(id === role),
+          'aria-label': taken.has(id) ? `${t(`role.${id}`)}, ${t('lobby.taken')}` : t(`role.${id}`),
+          onclick: () => ctx.emit('pickRole', { role: id }), html: portrait(id)
+        }))),
+        h('div', { class: 'roleInfo' }, h('b', null, t(`role.${role}`)), h('span', null, t(`ability.${role}`)))),
+      h('div', { class: 'lobbyGo' },
+        wait ? h('span', { class: 'label' }, wait) : null,
+        isHost ? button('door', t('menu.start'), () => ctx.emit('start'), 'primary start') : null)));
 }
 
 export function lobbyReady(node, data) {
-  const start = node.querySelector('.lobbyFoot .btn');
+  const start = node.querySelector('.start');
   if (start) start.disabled = (data.players?.length ?? 0) < (data.min ?? 4);
 }
 
