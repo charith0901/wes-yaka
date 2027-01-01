@@ -3,6 +3,7 @@ import { lit } from '../fx/lit.js';
 import { createRandom } from '../textures/noise.js';
 import { getTexture } from '../textures/index.js';
 import { Builder, tone } from './builder.js';
+import { retire } from '../core/renderer.js';
 
 const TAU = Math.PI * 2;
 const WIDTH = 1.9;
@@ -87,9 +88,9 @@ export function createCampfire({ x, z }) {
     dispose() {
       group.removeFromParent();
       flame.geometry.dispose();
-      flame.material.dispose();
+      retire(flame.material);
       for (const mesh of group.children) mesh.geometry.dispose();
-      for (const material of Object.values(materials)) material.dispose();
+      for (const material of Object.values(materials)) retire(material);
     },
   };
 }

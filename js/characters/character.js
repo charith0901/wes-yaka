@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp01, mix, smooth } from './builder.js';
-import { createMaterial } from './material.js';
+import { createMaterial, shadowMaterial } from './material.js';
 import { createSkeleton, HUMAN } from './rig.js';
 import { modelFor } from './model.js';
 import { ROLES, villagerGeometry } from './villagers.js';
@@ -9,6 +9,7 @@ import { Animator, resolveAction } from './animator.js';
 import { createHeld, parseCarrying } from './items.js';
 import { createSmoke } from './effects.js';
 import { Firefly } from './firefly.js';
+import { retire } from '../core/renderer.js';
 
 export const CHANGE_SECONDS = 1.5;
 const SETTLE_SECONDS = 0.5;
@@ -36,6 +37,7 @@ class Body {
     this.mesh.add(bones.root);
     this.mesh.bind(skeleton, new THREE.Matrix4());
     this.mesh.castShadow = true;
+    if (this.model) this.mesh.customDepthMaterial = shadowMaterial(this.material.map);
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.9);
     this.mesh.scale.setScalar(this.scale);
     this.skeleton = skeleton;
@@ -64,7 +66,7 @@ class Body {
 
   dispose() {
     this.skeleton.dispose();
-    this.material.dispose();
+    retire(this.material);
   }
 }
 
@@ -283,7 +285,7 @@ export class Character {
     this.firefly?.dispose();
     if (this.smoke) {
       this.smoke.geometry.dispose();
-      this.smoke.material.dispose();
+      retire(this.smoke.material);
     }
     this.group.removeFromParent();
   }

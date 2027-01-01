@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { configureRenderer, createLighting, MOON_DIRECTION } from './lighting.js';
-import { adoptLit, lit } from './lit.js';
+import { createLighting, MOON_DIRECTION } from './lighting.js';
+import { lit } from './lit.js';
 import { createFireflies, createFlames } from './glow.js';
 import { createFootprints } from './footprints.js';
 import { createParticles } from './particles.js';
@@ -10,7 +10,6 @@ import { createTorches } from './torches.js';
 
 export { BEAM_LENGTH } from './torches.js';
 export { createFramePacer, createQualityScaler } from './quality.js';
-export { adoptLit, configureRenderer, lit };
 
 export function createFx({ scene, camera, world, quality = 'high', onThunder = () => {} }) {
   const { bounds, house, rooms, lamps, roofHeightAt, eaves, fireflyHomes, hearths } = world.surroundings;
@@ -75,7 +74,6 @@ export function createFx({ scene, camera, world, quality = 'high', onThunder = (
 
   return {
     group,
-    adopt: adoptLit,
     update(dt, view = {}) {
       time += dt;
       camera.getWorldPosition(eye);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { retire } from '../core/renderer.js';
 
 const quad = () => {
   const geometry = new THREE.InstancedBufferGeometry();
@@ -68,7 +69,7 @@ export function createFireflies(homes, quality) {
     },
     dispose() {
       geometry.dispose();
-      material.dispose();
+      retire(material);
     },
   };
 }
@@ -128,7 +129,7 @@ export function createFlames(capacity) {
     },
     dispose() {
       geometry.dispose();
-      material.dispose();
+      retire(material);
     },
   };
 }

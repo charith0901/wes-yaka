@@ -1,4 +1,4 @@
-import { dataTexture, drawPixels, normalFromHeight } from './bake.js';
+import { drawPixels, normalFromHeight, picture } from './bake.js';
 import { clamp, noiseField } from './noise.js';
 
 const TAU = Math.PI * 2;
@@ -120,7 +120,7 @@ function carve(width, height, draw, { seed, repeat = false, colour = [142, 90, 5
     }
   }
   return {
-    map: dataTexture(pixels, width, height, { srgb: true, repeat }),
+    map: picture(pixels, width, height, { srgb: true, repeat }),
     normalMap: normalFromHeight(relievo, width, height, strength * (512 / width), repeat),
   };
 }

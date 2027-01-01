@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getTexture } from '../textures/index.js';
+import { retire } from '../core/renderer.js';
 
 const vertexShader = `
 attribute vec4 place;
@@ -182,7 +183,7 @@ export function createParticles(quality) {
     dispose() {
       geometry.dispose();
       plane.dispose();
-      material.dispose();
+      retire(material);
     },
   };
 }

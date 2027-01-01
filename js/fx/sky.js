@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { retire } from '../core/renderer.js';
 
 const vertexShader = `
 varying vec3 ray;
@@ -65,7 +66,7 @@ export function createSky(moonDirection) {
     },
     dispose() {
       mesh.geometry.dispose();
-      material.dispose();
+      retire(material);
     },
   };
 }

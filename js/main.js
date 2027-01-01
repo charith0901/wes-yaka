@@ -2,6 +2,7 @@ import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { botNames, t } from './lang.js';
 import { fetchModels } from './characters/index.js';
+import { bakeTextures } from './textures/index.js';
 import { Camp } from './core/camp.js';
 import { Game } from './core/game.js';
 import { HostSession } from './net/host.js';
@@ -231,5 +232,9 @@ ui.showScreen('title', roomInLink() ? { code: roomInLink() } : {});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
-if (document.readyState === 'complete') fetchModels();
-else window.addEventListener('load', fetchModels, { once: true });
+const warmUp = () => {
+  fetchModels();
+  bakeTextures();
+};
+if (document.readyState === 'complete') warmUp();
+else window.addEventListener('load', warmUp, { once: true });

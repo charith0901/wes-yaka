@@ -176,7 +176,6 @@ export class Camp {
     guest.action = null;
     guest.restUntil = this.time + (changed ? 0.4 : between([0.2, 3]));
     this.scene.add(guest.character.group);
-    this.fx.adopt(guest.character.group);
     this.place(guest);
     guest.character.update(0.016, { speed: 0 });
     if (changed) {

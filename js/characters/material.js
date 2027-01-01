@@ -73,8 +73,6 @@ totalEmissiveRadiance += uEdge * uGhost * wesRim * wesRim * 1.2;
 // Fur tufts are lit like the coat below them, also when seen from behind.
 const ONE_SIDED_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
 
-const materials = new Set();
-
 export function createMaterial(quality, model, look = 0) {
   const Type = quality === 'low' ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
   const material = new Type({ map: model ? (look && model.secondMap) || model.map : getAtlas(), side: THREE.DoubleSide, shadowSide: THREE.BackSide });
@@ -104,9 +102,15 @@ export function createMaterial(quality, model, look = 0) {
     if (model) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', ONE_SIDED_NORMAL);
   };
   material.customProgramCacheKey = () => (model ? 'wes-model' : 'wes-character');
-  materials.add(material);
-  material.addEventListener('dispose', () => materials.delete(material));
   return material;
+}
+
+const shadows = new Map();
+
+// The material a model's shadow is drawn with: one for each picture, kept for the whole visit.
+export function shadowMaterial(map) {
+  if (!shadows.has(map)) shadows.set(map, new THREE.MeshDepthMaterial());
+  return shadows.get(map);
 }
 
 const shared = {};

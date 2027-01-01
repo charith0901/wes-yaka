@@ -3,6 +3,7 @@ import { Character } from './character.js';
 import { Hands } from './hands.js';
 import { Firefly } from './firefly.js';
 import { createSmoke } from './effects.js';
+import { retire } from '../core/renderer.js';
 import { fetchModels, loadModel, loadModels, useModels } from './model.js';
 import { ROLE_IDS } from './villagers.js';
 import { YAKA_IDS } from './yakas.js';
@@ -30,12 +31,13 @@ const nextFrame = () => new Promise((resolve) => {
   setTimeout(resolve, 0);
 });
 
-export async function preload({ renderer, scene, camera, quality, patience, onDownload, onProgress } = {}) {
+// Gets everything ready that a match with these villagers can show. Any of the yakas may come, and nobody is told which.
+export async function preload({ renderer, scene, camera, roles, quality, patience, onDownload, onProgress }) {
   const q = level(quality);
   setItemQuality(q);
-  await loadModels({ patience, onProgress: onDownload });
+  await loadModels({ kinds: [...roles, ...YAKA_IDS, 'masks', 'props'], patience, onProgress: onDownload });
   const holder = new THREE.Group();
-  const kinds = [...ROLE_IDS.map((role) => ({ role })), ...YAKA_IDS.map((yakaType) => ({ yakaType }))];
+  const kinds = [...roles.map((role) => ({ role })), ...YAKA_IDS.map((yakaType) => ({ yakaType }))];
   const total = kinds.length + MASK_IDS.length + 2;
   let done = 0;
   const tick = async () => {
@@ -59,14 +61,10 @@ export async function preload({ renderer, scene, camera, quality, patience, onDo
   smoke.visible = true;
   holder.add(firefly.group, smoke);
   await tick();
-  if (renderer && scene && camera) {
-    scene.add(holder);
-    await renderer.compileAsync(holder, camera, scene);
-    holder.removeFromParent();
-  }
+  await renderer.compileAsync(holder, camera, scene);
   for (const c of characters) c.dispose();
   firefly.dispose();
   smoke.geometry.dispose();
-  smoke.material.dispose();
+  retire(smoke.material);
   await tick();
 }

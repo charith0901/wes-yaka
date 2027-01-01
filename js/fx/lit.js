@@ -77,7 +77,20 @@ vec3 torchLight( vec3 point, vec3 viewNormal, vec3 toEye, float eyeDistance ) {
 }
 void main() {`;
 
-const lights = THREE.ShaderChunk.lights_fragment_begin.replace(
+const swap = (source, from, to) => {
+  if (!source.includes(from)) throw new Error(`three.js has changed: ${from}`);
+  return source.replace(from, to);
+};
+
+// A surface turned away from the moon gets no moonlight, so its shadow does not have to be read.
+const moonlit = swap(
+  THREE.ShaderChunk.lights_fragment_begin,
+  '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
+  '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ]',
+);
+
+const lights = swap(
+  moonlit,
   'getPointLightInfo( pointLight, geometryPosition, directLight );',
   `getPointLightInfo( pointLight, geometryPosition, directLight );
    #if UNROLLED_LOOP_INDEX < ${LAMP_LIGHTS}
@@ -147,16 +160,4 @@ export function lit(material, { wet = false, sway = false } = {}) {
   };
   material.customProgramCacheKey = () => `lit${wet ? '-wet' : ''}${sway ? '-sway' : ''}`;
   return material;
-}
-
-export function adoptLit(object) {
-  object.traverse((child) => {
-    if (!child.isMesh) return;
-    for (const material of [child.material].flat()) {
-      if (material.lights && !material.isShaderMaterial && !material.userData.lit) {
-        lit(material);
-        material.needsUpdate = true;
-      }
-    }
-  });
 }

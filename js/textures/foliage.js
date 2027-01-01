@@ -1,4 +1,4 @@
-import { dataTexture, drawPixels } from './bake.js';
+import { drawPixels, picture } from './bake.js';
 import { createRandom } from './noise.js';
 
 function cutout(width, height, background, draw) {
@@ -9,7 +9,7 @@ function cutout(width, height, background, draw) {
     pixels[i + 1] = background[1];
     pixels[i + 2] = background[2];
   }
-  return dataTexture(pixels, width, height, { srgb: true, repeat: false });
+  return picture(pixels, width, height, { srgb: true, repeat: false });
 }
 
 export function frond(size) {
@@ -91,7 +91,7 @@ export function grassTuft(size) {
 
 export function softPuff(size) {
   const random = createRandom(141);
-  return dataTexture(drawPixels(size, size, (context, width) => {
+  return picture(drawPixels(size, size, (context, width) => {
     for (let i = 0; i < 26; i++) {
       const angle = random() * Math.PI * 2;
       const distance = random() * width * 0.24;
