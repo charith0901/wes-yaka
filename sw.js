@@ -1,4 +1,4 @@
-const CACHE = 'wes-yaka-46cfb16ba1';
+const CACHE = 'wes-yaka-7e5943abc5';
 const PATIENCE = 4000;
 const FILES = [
   './',
@@ -119,19 +119,6 @@ const FILES = [
   './js/world/structure.js',
   './js/world/yard.js',
   './manifest.webmanifest',
-  './models/achchi.glb.gz',
-  './models/adura.glb.gz',
-  './models/drummer.glb.gz',
-  './models/fisher.glb.gz',
-  './models/madinna.glb.gz',
-  './models/mahasona.glb.gz',
-  './models/masks.glb.gz',
-  './models/mohini.glb.gz',
-  './models/props.glb.gz',
-  './models/riri.glb.gz',
-  './models/tuk.glb.gz',
-  './tools/pack.mjs',
-  './tools/vendor-three.mjs',
   './vendor/peerjs.min.js',
   './vendor/three.min.js',
 ];
@@ -186,5 +173,7 @@ const answer = async (request) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  // js/characters/model.js downloads and keeps the models itself.
+  if (new URL(request.url).pathname.includes('/models/')) return;
   event.respondWith(answer(request));
 });
