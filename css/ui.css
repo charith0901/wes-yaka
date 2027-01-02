@@ -460,11 +460,52 @@ body {
   accent-color: var(--ochre);
 }
 
+.keyCard {
+  width: min(620px, 100%);
+  overscroll-behavior: contain;
+}
+
+.keyHint {
+  margin: 0;
+  color: var(--dim);
+}
+
+.keyList {
+  display: grid;
+  gap: 6px;
+}
+
+.keyRow {
+  display: grid;
+  grid-template-columns: 1fr 104px 104px;
+  align-items: center;
+  gap: 6px;
+}
+
+.keyRow .keyPick {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-weight: 700;
+}
+
+.keyRow.unset .keyPick:not(.waiting) {
+  box-shadow: inset 0 0 0 2px #c8321a;
+}
+
+.keyRow .keyPick.waiting {
+  background: var(--ochre);
+  color: var(--ink);
+}
+
 .guideCard {
   width: min(900px, 100%);
   overscroll-behavior: contain;
 }
 
+.keyCard .cardHead,
 .guideCard .cardHead {
   position: sticky;
   top: -16px;
@@ -1140,8 +1181,28 @@ body {
   text-align: center;
 }
 
-.keys .key {
+.keys .key:not([hidden]) {
   display: block;
+}
+
+.key svg,
+.keyPick svg {
+  display: block;
+  width: 15px;
+  height: 21px;
+  margin: 3px 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.key:has(svg) {
+  height: 27px;
+}
+
+.key .press,
+.keyPick .press {
+  fill: #c8321a;
 }
 
 .act {
