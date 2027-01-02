@@ -173,7 +173,7 @@ export class Bots {
   observe(brain, p) {
     const m = this.match;
     const y = m.byId.get(m.yaka.id);
-    if (m.yaka.form === 'changing' && y.status === 'free' && flat(p, y) < 14 && m.sees(p, y)) {
+    if (m.yaka.form === 'changing' && y.status === 'free' && flat(p, y) < 7 && m.sees(p, y)) {
       const dx = y.x - p.x;
       const dz = y.z - p.z;
       const front = (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / (Math.hypot(dx, dz) || 1);
