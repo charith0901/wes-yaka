@@ -19,7 +19,7 @@ export const RULES = {
   maxPlayers: 8,
   matchSeconds: 720,
   escapeSeconds: 75,
-  changeSeconds: 1.5,
+  changeSeconds: 0.25,
   hitsToBeat: 3,
   wellSeconds: 20,
   lampSeconds: 40,

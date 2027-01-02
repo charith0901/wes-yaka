@@ -144,10 +144,10 @@ const recipes = {
       [crackle(2.4, seed + 2, 26, 120, 600), 0.3, 0.3], [thud(48, 0.3), 2.65, 1.5], [knock(120, 0.12), 2.66, 0.7])
   },
   transform: {
-    gain: 1, far: 5, make: (seed) => layer(2.1, [shape(growl(1.9, seed, (time) => 98 - 38 * Math.min(1, time / 1.5), [[270, 1], [(time) => 480 + 460 * time, 0.9], [2500, 0.3]], 23), (time) => (time < 1.5 ? 0.12 + 0.88 * (time / 1.5) ** 1.6 : Math.exp(-(time - 1.5) / 0.14))), 0, 1],
-      [crackle(1.5, seed + 2, 30, 300, 1500, 2.2), 0, 0.55], [burst(1.5, seed + 3, 'band', (time) => 300 + 1500 * (time / 1.5) ** 2, 1.4, (time) => (time / 1.5) ** 2.4), 0, 0.7], [thud(46, 0.2), 1.48, 1.3])
+    gain: 1, far: 5, make: (seed) => layer(1, [shape(growl(0.9, seed, (time) => 98 - 38 * Math.min(1, time / 0.25), [[270, 1], [(time) => 480 + 460 * Math.min(1, time / 0.25), 0.9], [2500, 0.3]], 23), (time) => (time < 0.25 ? 0.2 + 0.8 * time / 0.25 : Math.exp(-(time - 0.25) / 0.16))), 0, 1],
+      [crackle(0.3, seed + 2, 46, 300, 1500, 2.2), 0, 0.55], [burst(0.25, seed + 3, 'band', (time) => 300 + 1500 * (time / 0.25) ** 2, 1.4, (time) => (time / 0.25) ** 2.4), 0, 0.7], [thud(46, 0.2), 0.23, 1.3])
   },
-  transform_back: { gain: 0.7, far: 4, make: (seed) => layer(1.7, [thud(56, 0.12), 0, 0.8], [shape(growl(1.4, seed, (time) => 66 + 60 * (time / 1.4), [[300, 1], [(time) => 1000 - 380 * time, 0.8]], 19), swell(1.4, 0.1, 1.6)), 0, 0.8], [burst(1.5, seed + 2, 'band', (time) => 1500 - 800 * time, 1.2, swell(1.5, 0.08, 1.5)), 0, 0.5], [crackle(1.1, seed + 4, 14, 300, 1100, 0.5), 0, 0.35]) },
+  transform_back: { gain: 0.7, far: 4, make: (seed) => layer(0.7, [thud(56, 0.12), 0, 0.8], [shape(growl(0.5, seed, (time) => 66 + 120 * time, [[300, 1], [(time) => 1000 - 760 * time, 0.8]], 19), swell(0.5, 0.04, 1.6)), 0, 0.8], [burst(0.5, seed + 2, 'band', (time) => 1500 - 1600 * time, 1.2, swell(0.5, 0.03, 1.5)), 0, 0.5], [crackle(0.4, seed + 4, 20, 300, 1100, 0.5), 0, 0.35]) },
   catch: { gain: 1, far: 5, make: (seed) => layer(1.4, [shape(growl(0.95, seed, (time) => 150 - 80 * time, [[520, 1], [1100, 0.9], [2700, 0.5]], 31), decay(0.05, 0.28)), 0, 1], [thud(52, 0.2), 0.12, 1.2], [knock(170, 0.08), 0.5, 0.7], [knock(130, 0.08), 0.66, 0.6]) },
   freed: { gain: 0.7, make: (seed) => layer(1.3, [knock(620, 0.02), 0, 0.8], [knock(260, 0.05), 0.09, 0.8], [modes(1, 392, [[1, 1, 0.22], [2.76, 0.25, 0.08]]), 0.2, 0.5], [modes(1, 523, [[1, 1, 0.28], [2.76, 0.25, 0.08]]), 0.34, 0.55], [phrase(0.5, 0.1, 'g', seed), 0.34, 0.2]) },
   yaka_hit: { gain: 0.95, far: 4, make: (seed) => layer(0.9, [thud(90, 0.08), 0, 1], [burst(0.12, seed, 'band', 1300, 0.8, decay(0.001, 0.03)), 0, 0.8], [shape(cry(0.75, 210, 110, seed), decay(0.03, 0.2)), 0.04, 0.9]) },
