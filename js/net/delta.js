@@ -1,3 +1,4 @@
+// Sends a player's view as only the parts that changed since the last one. Needs a connection that keeps every message in order.
 const PASSING = ['items', 'doors', 'opened', 'events'];
 
 const difference = (known, value, skipped = []) => {

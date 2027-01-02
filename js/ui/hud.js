@@ -3,9 +3,9 @@ import { h, clamp, clock } from './dom.js';
 import { icon, petalRing } from './icons.js';
 import { maskFace, portrait } from './faces.js';
 import { createMap } from './map.js';
+import { firstKey, keyCap } from './keys.js';
 
 export const CHAT = ['come', 'foundMask', 'run', 'thatIsYaka', 'notMe', 'saveMe'];
-const KEY_CAPS = { use: 'E', throw: 'F', ability: 'Q', change: 'R', drop: 'G', torch: 'T', run: '⇧', chat: 'C', voice: 'V', pause: 'P' };
 const PETALS = 16;
 const RING = 138;
 const RUN_PULL = 1.25;
@@ -26,7 +26,7 @@ export function createHud(ctx) {
   };
 
   const act = (id, className, glyph = id) => {
-    const node = label(h('button', { type: 'button', class: `act ${className}`, html: icon(glyph) }, h('span', { class: 'key' }, KEY_CAPS[id])), `button.${id}`);
+    const node = label(h('button', { type: 'button', class: `act ${className}`, html: icon(glyph) }, h('span', { class: 'key', 'data-key': id })), `button.${id}`);
     const release = () => {
       if (!node.classList.contains('held')) return;
       node.classList.remove('held');
@@ -46,7 +46,7 @@ export function createHud(ctx) {
   };
 
   const small = (id, onclick, glyph = id) =>
-    label(h('button', { type: 'button', class: 'small', onclick, html: icon(glyph) }, h('span', { class: 'key' }, KEY_CAPS[id])), `button.${id}`);
+    label(h('button', { type: 'button', class: 'small', onclick, html: icon(glyph) }, h('span', { class: 'key', 'data-key': id })), `button.${id}`);
 
   const swap = (node, html) => {
     node.querySelector('svg').outerHTML = html;
@@ -299,7 +299,16 @@ export function createHud(ctx) {
     else addBubble(index, ctx.vote.players[index].id, line.id);
   }
 
+  function showKeys() {
+    for (const cap of [...node.querySelectorAll('[data-key]'), ...voteBox.querySelectorAll('[data-key]')]) {
+      const code = firstKey(ctx.settings.keys, cap.dataset.key);
+      cap.hidden = !code;
+      cap.innerHTML = code ? keyCap(code) : '';
+    }
+  }
+
   function relabel() {
+    showKeys();
     labelled.forEach(([target, key, params]) => {
       target.setAttribute('aria-label', t(key, params));
       target.title = t(key, params);
@@ -324,5 +333,5 @@ export function createHud(ctx) {
     if (stick.classList.contains('idle')) restStick();
   });
 
-  return { node, voteBox, update, setStick, chat, relabel, reset, endVote, toggleMap: map.toggle, isVoting: () => !voteBox.hidden };
+  return { node, voteBox, update, setStick, chat, relabel, showKeys, reset, endVote, toggleMap: map.toggle, isVoting: () => !voteBox.hidden };
 }

@@ -4,7 +4,7 @@ import { Hands } from './hands.js';
 import { Firefly } from './firefly.js';
 import { createSmoke } from './effects.js';
 import { retire } from '../core/renderer.js';
-import { downloadModels, loadModel, loadModels, needsDownload, useModels } from './model.js';
+import { downloadModels, loadModel, loadModels, modelFor, needsDownload, useModels } from './model.js';
 import { ROLE_IDS } from './villagers.js';
 import { YAKA_IDS } from './yakas.js';
 import { MASK_IDS } from './masks.js';
@@ -35,10 +35,11 @@ const nextFrame = () => new Promise((resolve) => {
 export async function preload({ renderer, scene, camera, roles, quality, patience, onDownload, onProgress, isCancelled = () => false }) {
   const q = level(quality);
   setItemQuality(q);
-  await loadModels({ kinds: [...roles, ...YAKA_IDS, 'masks', 'props'], patience, onProgress: onDownload });
+  const sets = [...roles, ...YAKA_IDS, 'masks', 'props'];
+  await loadModels({ kinds: sets, patience, onProgress: onDownload });
   const holder = new THREE.Group();
   const kinds = [...roles.map((role) => ({ role })), ...YAKA_IDS.map((yakaType) => ({ yakaType }))];
-  const total = kinds.length + MASK_IDS.length + 2;
+  const total = kinds.length + MASK_IDS.length + sets.length + 2;
   let done = 0;
   const tick = async () => {
     done += 1;
@@ -62,6 +63,15 @@ export async function preload({ renderer, scene, camera, roles, quality, patienc
   holder.add(firefly.group, smoke);
   await tick();
   if (!isCancelled()) await renderer.compileAsync(holder, camera, scene);
+  // Without this, the game stops for a moment when a player first sees a yaka.
+  for (const set of sets) {
+    const model = modelFor(set);
+    if (model && !isCancelled()) {
+      renderer.initTexture(model.map);
+      if (q !== 'low') renderer.initTexture(model.normalMap);
+    }
+    await tick();
+  }
   for (const c of characters) c.dispose();
   firefly.dispose();
   smoke.geometry.dispose();
