@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { createHud, CHAT } from './hud.js';
 import { createWheel } from './wheel.js';
+import { bindKey, canBind, freshKeys, keyCode, mouseCode, readKeys } from './keys.js';
 import * as screens from './screens.js';
 
 const STORE_KEY = 'wesyaka.settings';
@@ -11,9 +12,10 @@ const DEFAULTS = { name: '', volume: 0.8, look: 1, quality: 'auto' };
 
 function loadSettings() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY)) };
+    const stored = JSON.parse(localStorage.getItem(STORE_KEY));
+    return { ...DEFAULTS, ...stored, keys: readKeys(stored?.keys) };
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, keys: freshKeys() };
   }
 }
 
@@ -25,6 +27,7 @@ export function createUI({ root, on }) {
   let panels = [];
   let wheel = null;
   let pauseOpen = false;
+  let waiting = null;
   let tagNodes = [];
   let tagSpots = new Map();
 
@@ -55,6 +58,14 @@ export function createUI({ root, on }) {
       saved[key] = value;
       save();
       emit('setting', { key, value });
+    },
+    waitForKey(id, slot, done) {
+      waiting?.done();
+      waiting = { id, slot, done };
+    },
+    resetKeys() {
+      waiting = null;
+      saveKeys(freshKeys());
     },
     async fullscreen() {
       try {
@@ -113,6 +124,7 @@ export function createUI({ root, on }) {
     join: screens.joinPanel,
     solo: screens.soloPanel,
     settings: screens.settingsPanel,
+    keys: screens.keysPanel,
     help: screens.helpPanel,
     pause: screens.pausePanel
   };
@@ -155,9 +167,33 @@ export function createUI({ root, on }) {
   const showCamp = (on) => ui.classList.toggle('camp', on);
 
   function drawPanels() {
+    waiting = null;
     panelLayer.replaceChildren(...panels.map((panel) => (panel.message
       ? screens.messagePanel(ctx, panel.message, panel.params, () => closePanel(panel))
       : panelBuilders[panel.name](ctx, () => closePanel(panel)))));
+  }
+
+  function saveKeys(keys) {
+    saved.keys = keys;
+    save();
+    hud.showKeys();
+  }
+
+  function catchKey(event, code) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.repeat) return;
+    const { id, slot, done } = waiting;
+    if (code !== 'Escape') {
+      if (!canBind(code)) {
+        toast('keys.taken');
+        return;
+      }
+      bindKey(saved.keys, id, slot, code);
+      saveKeys(saved.keys);
+    }
+    waiting = null;
+    done();
   }
 
   function openPanel(name) {
@@ -166,6 +202,7 @@ export function createUI({ root, on }) {
   }
 
   function closePanel(panel) {
+    waiting = null;
     panels = panels.filter((item) => item !== panel);
     drawPanels();
     if (panel.message) emit('messageClosed');
@@ -276,7 +313,31 @@ export function createUI({ root, on }) {
     emit('setting', { key: 'language', value: code });
   });
 
+  let swallow = false;
+  window.addEventListener('mousedown', (event) => {
+    swallow = false;
+    if (!waiting) return;
+    const other = event.button === 0 && event.target.closest('button:not(.waiting)');
+    if (other) {
+      waiting.done();
+      waiting = null;
+      return;
+    }
+    swallow = true;
+    catchKey(event, mouseCode(event));
+  }, true);
+  window.addEventListener('click', (event) => {
+    if (!swallow) return;
+    swallow = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
   window.addEventListener('keydown', (event) => {
+    if (waiting) {
+      catchKey(event, keyCode(event));
+      return;
+    }
     if (event.key === 'Escape' && panels.length && !panels.at(-1).message) {
       event.stopImmediatePropagation();
       closePanel(panels.at(-1));

@@ -115,7 +115,9 @@ On some mobile networks friends may fail to join. If that happens, get an accoun
 
 ### Desktop keys
 
-W A S D move, Shift run, mouse look, E or left click use, F or right click throw, Q ability, R change form, G put down, T torch, C quick chat, V microphone, P pause, 1 to 3 choose an item.
+W A S D or arrow keys move, Shift run, mouse look, left click throw, right click or F use (pick up, open doors, catch), Q ability, R change form, G put down, T torch, M map, C quick chat, V microphone, P pause, 1 to 3 choose an item.
+
+Every key except 1 to 3 can be changed in Settings, under Controls.
 
 ### Libraries
 

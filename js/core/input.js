@@ -1,22 +1,13 @@
-const KEYS = {
-  KeyE: 'use',
-  KeyF: 'throw',
-  KeyQ: 'ability',
-  KeyR: 'change',
-  KeyG: 'drop',
-  KeyT: 'torch',
-};
+import { actionOf, keyCode, mouseCode } from '../ui/keys.js';
 
 const MOVES = {
-  KeyW: [0, 1],
-  ArrowUp: [0, 1],
-  KeyS: [0, -1],
-  ArrowDown: [0, -1],
-  KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
-  KeyD: [1, 0],
-  ArrowRight: [1, 0],
+  forward: [0, 1],
+  backward: [0, -1],
+  left: [-1, 0],
+  right: [1, 0],
 };
+
+const PLAIN = { chat: 'wheel', map: 'map', voice: 'voice', pause: 'pause' };
 
 const STICK = 58;
 const WALK = 0.62;
@@ -24,15 +15,16 @@ const LIMIT = 1.35;
 const RUN_PULL = 1.25;
 
 export class Input {
-  constructor({ canvas, ui, on, look }) {
+  constructor({ canvas, ui, on, look, keys }) {
     this.canvas = canvas;
     this.ui = ui;
     this.on = on;
     this.look = look;
+    this.keys = keys;
     this.active = false;
     this.yaw = 0;
     this.pitch = 0;
-    this.held = new Set();
+    this.held = new Map();
     this.stick = null;
     this.eye = null;
     this.move = { x: 0, y: 0 };
@@ -43,9 +35,11 @@ export class Input {
     this.listen(window, 'pointerup', (e) => this.pointerUp(e));
     this.listen(window, 'pointercancel', (e) => this.pointerUp(e));
     this.listen(window, 'keydown', (e) => this.keyDown(e));
-    this.listen(window, 'keyup', (e) => this.keyUp(e));
+    this.listen(window, 'keyup', (e) => this.lift(keyCode(e)));
     this.listen(window, 'blur', () => this.release());
     this.listen(canvas, 'contextmenu', (e) => e.preventDefault());
+    this.listen(canvas, 'mousedown', (e) => this.mouseDown(e));
+    this.listen(window, 'mouseup', (e) => this.lift(mouseCode(e)));
     this.listen(document, 'mousemove', (e) => this.mouseMove(e));
     this.listen(document, 'pointerlockchange', () => this.lockChanged());
   }
@@ -72,8 +66,7 @@ export class Input {
   }
 
   release() {
-    if (this.held.has('KeyE') || this.mouseUse) this.on.action('use', false);
-    this.mouseUse = false;
+    if (this.holds('use')) this.on.action('use', false);
     this.held.clear();
     this.running = false;
     this.stick = null;
@@ -93,12 +86,7 @@ export class Input {
       if (!this.locked) {
         this.canvas.requestPointerLock()?.catch?.(() => {});
         if (e.button === 0) this.eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
-        return;
       }
-      if (e.button === 0) {
-        this.mouseUse = true;
-        this.on.action('use', true);
-      } else if (e.button === 2) this.on.action('throw', true);
       return;
     }
     e.preventDefault();
@@ -130,10 +118,34 @@ export class Input {
       this.ui.setStick(null);
     }
     if (this.eye?.id === e.pointerId) this.eye = null;
-    if (e.pointerType === 'mouse' && this.mouseUse && e.button === 0) {
-      this.mouseUse = false;
-      this.on.action('use', false);
+  }
+
+  mouseDown(e) {
+    if (!this.active || !this.locked) return;
+    e.preventDefault();
+    this.press(mouseCode(e));
+  }
+
+  press(code) {
+    const id = actionOf(this.keys(), code);
+    if (!id || (this.ui.isBlocking() && id !== 'chat' && id !== 'pause')) return false;
+    if (PLAIN[id]) {
+      this.on[PLAIN[id]]();
+      return true;
     }
+    this.held.set(code, id);
+    if (!MOVES[id] && id !== 'run') this.on.action(id, true);
+    return true;
+  }
+
+  lift(code) {
+    const id = this.held.get(code);
+    this.held.delete(code);
+    if (id === 'use' && !this.holds('use')) this.on.action('use', false);
+  }
+
+  holds(id) {
+    return [...this.held.values()].includes(id);
   }
 
   mouseMove(e) {
@@ -145,26 +157,15 @@ export class Input {
   }
 
   keyDown(e) {
-    if (!this.active || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input')) return;
-    if (this.ui.isBlocking() && e.code !== 'KeyC' && e.code !== 'KeyP') return;
-    if (MOVES[e.code] || e.code.startsWith('Shift')) {
-      this.held.add(e.code);
-      e.preventDefault();
+    if (!this.active || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input')) return;
+    const code = keyCode(e);
+    if (e.repeat) {
+      if (this.held.has(code)) e.preventDefault();
       return;
     }
-    if (KEYS[e.code]) {
-      this.held.add(e.code);
-      this.on.action(KEYS[e.code], true);
-    } else if (/^Digit[1-3]$/.test(e.code)) this.on.slot(Number(e.code[5]) - 1);
-    else if (e.code === 'KeyC') this.on.wheel();
-    else if (e.code === 'KeyM') this.on.map();
-    else if (e.code === 'KeyV') this.on.voice();
-    else if (e.code === 'KeyP') this.on.pause();
-  }
-
-  keyUp(e) {
-    if (e.code === 'KeyE' && this.held.has('KeyE')) this.on.action('use', false);
-    this.held.delete(e.code);
+    if (/^Digit[1-3]$/.test(code)) {
+      if (!this.ui.isBlocking()) this.on.slot(Number(code[5]) - 1);
+    } else if (this.press(code)) e.preventDefault();
   }
 
   read() {
@@ -179,8 +180,8 @@ export class Input {
         y = (-this.stick.dy / length) * strength;
       }
     } else {
-      for (const code of this.held) {
-        const m = MOVES[code];
+      for (const id of new Set(this.held.values())) {
+        const m = MOVES[id];
         if (m) {
           x += m[0];
           y += m[1];
@@ -188,7 +189,7 @@ export class Input {
       }
       const length = Math.hypot(x, y);
       if (length) {
-        const pace = this.running || this.held.has('ShiftLeft') || this.held.has('ShiftRight') ? 1 : WALK;
+        const pace = this.running || this.holds('run') ? 1 : WALK;
         x = (x / length) * pace;
         y = (y / length) * pace;
       }

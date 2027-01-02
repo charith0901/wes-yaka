@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { maskFace, portrait, splitFace } from './faces.js';
 import { backdrop } from './backdrop.js';
 import { controlArt } from './controls.js';
+import { DEFAULT_KEYS, describeKeys, firstKey, keyCap, shortName } from './keys.js';
 
 export const ROLES = ['adura', 'madinna', 'drummer', 'fisher', 'tuk', 'achchi'];
 const YAKA_MASK = { mahasona: 'maru', riri: 'gini', mohini: 'ratnakuta' };
@@ -108,11 +109,43 @@ export function settingsPanel(ctx, close) {
     line('language', choice('language', ['si', 'en'].map((id) => [id, t(`language.${id}`)]), getLanguage(), setLanguage)),
     line('volume', range('volume', 0, 1)),
     line('look', range('look', 0.3, 2)),
-    line('quality', choice('quality', ['auto', 'low', 'high'].map((id) => [id, t(`settings.${id}`)]), settings.quality, (id) => ctx.setSetting('quality', id))));
+    line('quality', choice('quality', ['auto', 'low', 'high'].map((id) => [id, t(`settings.${id}`)]), settings.quality, (id) => ctx.setSetting('quality', id))),
+    ctx.keys ? line('controls', button('mouse', t('settings.change'), () => ctx.open('keys'))) : null);
 }
 
+export function keysPanel(ctx, close) {
+  const list = h('div', { class: 'keyList' });
+  const draw = () => {
+    list.replaceChildren(...Object.keys(DEFAULT_KEYS).map((id) => h('div', { class: `keyRow ${firstKey(ctx.settings.keys, id) ? '' : 'unset'}` },
+      h('span', null, t(id === 'use' ? 'keys.use' : `button.${id}`)),
+      ...ctx.settings.keys[id].map((code, slot) => h('button', {
+        type: 'button', class: 'keyPick', 'aria-label': `${t(`button.${id}`)} ${slot + 1}`, html: keyCap(code) || '+',
+        onclick: (event) => {
+          const node = event.currentTarget;
+          node.blur();
+          ctx.waitForKey(id, slot, draw);
+          node.classList.add('waiting');
+          node.textContent = t('keys.press');
+        }
+      })))));
+  };
+  draw();
+  const panel = sheet(t('settings.controls'), close,
+    h('p', { class: 'keyHint' }, t('keys.hint')),
+    list,
+    button('change', t('keys.reset'), () => {
+      ctx.resetKeys();
+      draw();
+    }));
+  panel.firstChild.classList.add('keyCard');
+  return panel;
+}
+
+const keyNames = (ctx) => (ctx.touch ? { use: t('help.useTouch') } : describeKeys(ctx.settings.keys));
+
 export function helpPanel(ctx, close) {
-  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const names = keyNames(ctx);
+  const caps = ['forward', 'left', 'backward', 'right'].map((id) => shortName(firstKey(ctx.settings.keys, id)));
   const guide = [
     ['find', 'change', 'help.find'], ['place', 'place', 'help.place'], ['lamp', 'lamp', 'help.lamp'], ['torch', 'torch', 'help.torch'],
     ['throw', 'throw', 'help.throw'], ['free', 'free', 'help.free'], ['escape', 'cellar', 'help.escape'],
@@ -123,9 +156,9 @@ export function helpPanel(ctx, close) {
     h('div', { class: 'guide' }, ...guide.map(([picture, glyph, key, control]) => h('section', null,
       h('div', { class: 'guidePic' },
         h('img', { src: `images/guide/${picture}.webp`, alt: '', width: 720, height: 405, decoding: 'async', draggable: false }),
-        control ? pic(controlArt(control), 'guideArt') : null),
+        control ? pic(controlArt(control, caps), 'guideArt') : null),
       h('h3', { html: icon(glyph) }, h('span', null, t(key))),
-      h('p', null, t(`${key}More`, { use }))))));
+      h('p', null, t(`${key}More`, names))))));
   panel.firstChild.classList.add('guideCard');
   return panel;
 }
@@ -153,7 +186,7 @@ let tipIndex = Math.floor(Math.random() * TIPS.length);
 const splash = (image, name) => h('img', { class: name, src: image.src, alt: '', decoding: 'async', draggable: false });
 
 export function loadingScreen(ctx, data) {
-  const use = t(ctx.touch ? 'help.useTouch' : 'help.useKeys');
+  const names = keyNames(ctx);
   const tip = h('p', { class: 'loadTip' });
   const node = h('div', { class: 'screen loading' },
     h('div', { class: 'art', 'aria-hidden': 'true' },
@@ -172,7 +205,7 @@ export function loadingScreen(ctx, data) {
       data.canSkip ? h('button', { class: 'btn loadSkip', type: 'button', onclick: () => ctx.emit('skipLoading') }, t('loading.skip')) : null));
   const showTip = () => {
     const key = TIPS[tipIndex % TIPS.length];
-    tip.replaceChildren(h('b', null, t(key)), ' ', t(`${key}More`, { use }));
+    tip.replaceChildren(h('b', null, t(key)), ' ', t(`${key}More`, names));
   };
   const turnTip = () => {
     if (!node.isConnected) return;

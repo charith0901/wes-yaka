@@ -114,6 +114,7 @@ export class Game {
       canvas: this.canvas,
       ui: this.ui,
       look: () => this.ui.settings.look,
+      keys: () => this.ui.settings.keys,
       on: {
         action: (id, down) => this.action(id, down),
         slot: (index) => this.slot(index),
