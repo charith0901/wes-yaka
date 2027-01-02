@@ -96,7 +96,6 @@ const lights = swap(
    #if UNROLLED_LOOP_INDEX < ${LAMP_LIGHTS}
    {
    float reach = lampReach( lampLow[ i ], lampHigh[ i ], litPoint );
-   litShare = max( litShare, reach * step( 0.01, pointLight.color.r ) );
    directLight.color *= reach;
    }
    #endif`,
@@ -104,9 +103,8 @@ const lights = swap(
 
 const litBegin = `
 vec3 litPoint = ( vec4( - vViewPosition - viewMatrix[ 3 ].xyz, 0.0 ) * viewMatrix ).xyz;
-float litShare = 0.0;
 ${lights}
-vec3 lift = mix( darkLift( litPoint ), vec3( 1.0 ), litShare );
+vec3 lift = darkLift( litPoint );
 irradiance *= lift;
 float eyeDistance = length( vViewPosition );
 float eyeFacing = 0.35 + 0.65 * saturate( dot( normal, vViewPosition / eyeDistance ) );

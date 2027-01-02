@@ -6,6 +6,7 @@ import { sharedRenderer } from './renderer.js';
 const FIRE = { x: -1.3, z: 25 };
 const CAMERA = { height: 1.5, away: 8.4 };
 const LAMPS = ['lampVerandah', 'lampUpperHall'];
+const LAMP_STRENGTH = 13;
 const NARROW = 720;
 const FPS = 30;
 const SLOW_FPS = 20;
@@ -139,7 +140,10 @@ export class Camp {
     this.world.group.traverse((node) => {
       if (node.name.startsWith('grass-')) node.visible = false;
     });
-    for (const id of LAMPS) this.world.setLamp(id, true);
+    for (const id of LAMPS) {
+      this.world.setLamp(id, true);
+      this.world.surroundings.lamps.get(id).intensity = LAMP_STRENGTH;
+    }
     this.resize();
     await this.dress();
     if (!this.disposed) await this.renderer.compileAsync(this.scene, this.camera);

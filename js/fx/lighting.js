@@ -5,6 +5,7 @@ export const MOON_DIRECTION = new THREE.Vector3(-0.52, 0.68, 0.52).normalize();
 
 const REFRESH = { high: 1 / 30, medium: 1 / 15, low: 1 / 6 };
 const LAMP_COLOUR = new THREE.Color(1, 0.64, 0.33);
+const LAMP_STRENGTH = 2;
 
 export function configureRenderer(renderer) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -115,7 +116,7 @@ export function createLighting({ scene, bounds, house, rooms, quality }) {
         slot.strength = Math.min(1, slot.strength + dt * 3);
         const seed = slot.light.position.x * 3 + slot.light.position.z;
         const flicker = 0.92 + 0.05 * Math.sin(time * 11 + seed) + 0.05 * Math.sin(time * 17.3 + seed * 2);
-        slot.light.intensity = slot.source ? (slot.source.intensity ?? 13) * slot.strength * flicker * (slot.source.power ?? 1) : 0;
+        slot.light.intensity = slot.source ? (slot.source.intensity ?? LAMP_STRENGTH) * slot.strength * flicker * (slot.source.power ?? 1) : 0;
       }
       sky.intensity = 1.25 - gloom * 0.6 + flash * 2.2;
       moon.intensity = 3.4 - gloom * 0.9 + flash * 2.5;
