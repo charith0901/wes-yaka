@@ -9,9 +9,10 @@ import { Animator, resolveAction } from './animator.js';
 import { createHeld, parseCarrying } from './items.js';
 import { createSmoke } from './effects.js';
 import { Firefly } from './firefly.js';
+import { RULES } from '../core/rules.js';
 import { retire } from '../core/renderer.js';
 
-export const CHANGE_SECONDS = 1.5;
+export const CHANGE_SECONDS = RULES.changeSeconds;
 const SETTLE_SECONDS = 0.5;
 const DETAIL = { low: 0.55, medium: 0.75, high: 1 };
 const ACTION_PROPS = { incense: 'incense', net: 'net', chilli: 'chilli' };
