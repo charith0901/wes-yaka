@@ -131,7 +131,7 @@ export function createMap(ctx) {
   const large = createFrame((width, height) => Math.max(height / HEIGHT, LARGE_MIN_SCALE));
   const caption = h('span', { class: 'mapName' });
   const title = h('b');
-  const key = h('span', { class: 'key' }, 'M');
+  const key = h('span', { class: 'key', 'data-key': 'map' });
   const button = h('button', { type: 'button', class: 'miniMap', onclick: () => ctx.toggleMap() }, small.node, caption, key);
   const sheet = h('button', { type: 'button', class: 'bigMap', hidden: true, onclick: () => ctx.toggleMap(false) },
     large.node, h('span', { class: 'mapTitle' }, title, h('span', { html: icon('close') })));

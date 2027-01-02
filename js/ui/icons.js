@@ -14,6 +14,7 @@ const glyphs = {
   minus: '<path d="M9 24h30" class="line thick"/>',
   share: '<path d="M14 24L34 12M14 24l20 12" class="line"/><circle cx="12" cy="24" r="7"/><circle cx="36" cy="11" r="7"/><circle cx="36" cy="37" r="7"/>',
   help: '<path d="M16 17c0-12 17-11 17-1 0 7-9 7-9 14" class="line thick"/><circle cx="24" cy="39" r="3.5"/>',
+  mouse: '<path d="M12 20v10a12 12 0 0 0 24 0V20zM22 17V5a12 12 0 0 0-10 12zM26 17V5a12 12 0 0 1 10 12z"/>',
   settings: '<path d="M8 14h32M8 24h32M8 34h32" class="line"/><circle cx="31" cy="14" r="5.5"/><circle cx="16" cy="24" r="5.5"/><circle cx="29" cy="34" r="5.5"/>',
   full: '<path d="M7 18V7h11M30 7h11v11M41 30v11H30M18 41H7V30" class="line thick"/>',
   house: '<path d="M4 23L24 7l20 16-3 3-3-2v17H28V30h-8v11H10V24l-3 2z"/>',
